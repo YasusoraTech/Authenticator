@@ -1,0 +1,176 @@
+/*
+  VOICE   quiet and exact, like the app: few words, real numbers, nothing invented.
+  IDEA    the page is built from the app's own parts: the account card, the tag chip,
+          the countdown bar. The privacy section reads like a short, honest ledger.
+  PICTURE a live code card in the first screen, computing a real code in the browser.
+  COLOUR  the app's palette: warm paper, white cards, ink, one indigo, orange for
+          the last seconds. Dark mode uses the app's dark values.
+  TYPE    the system font (SF on Apple devices), as in the app. No web fonts, so the
+          page makes no requests to anyone but its own host.
+*/
+
+:root {
+  color-scheme: light dark;
+  --paper: #F2F1EC;
+  --card: #FFFFFF;
+  --line: #E3E1DA;
+  --chip: #E6E4DD;
+  --ink: #16171C;
+  --muted: #6B6A66;
+  --accent: #3B3FD8;
+  --accent-soft: #E2E3FA;
+  --expiring: #D9480F;
+  --orange-text: #B53A08;
+  --band: #16171C;
+  --band-ink: #F2F1EC;
+  --band-muted: #9A9AA3;
+  --band-line: #2E2F37;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #0D0E12;
+    --card: #1A1B21;
+    --line: #2A2B33;
+    --chip: #23242B;
+    --ink: #F4F4F6;
+    --muted: #9A9AA3;
+    --accent: #9EA3FF;
+    --accent-soft: #262844;
+    --expiring: #FF8A4C;
+    --orange-text: #FF8A4C;
+    --band: #1A1B21;
+    --band-ink: #F4F4F6;
+    --band-muted: #9A9AA3;
+    --band-line: #2A2B33;
+  }
+}
+
+* { box-sizing: border-box; min-width: 0; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 17px/1.55 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+a { color: var(--accent); text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+
+.wrap { max-width: 1200px; margin: 0 auto; padding: 0 clamp(20px, 5vw, 64px); }
+
+/* Header */
+
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 22px; }
+.brand { display: flex; align-items: center; gap: 12px; color: var(--ink); text-decoration: none; font-weight: 600; }
+.brand img { border-radius: 9px; flex: none; }
+.skip { position: absolute; left: 16px; top: -60px; z-index: 10; padding: 10px 16px; border-radius: 10px; background: var(--accent); color: var(--card); font-weight: 600; text-decoration: none; }
+.skip:focus { top: 12px; }
+.top nav { display: flex; gap: 22px; flex-wrap: wrap; }
+.top nav a { color: var(--ink); text-decoration: none; }
+.top nav a:hover { color: var(--accent); }
+
+/* Hero */
+
+.hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(32px, 6vw, 80px); align-items: center; padding-block: clamp(40px, 8vw, 96px) clamp(56px, 9vw, 112px); }
+h1 { font-size: clamp(38px, 5.4vw, 56px); line-height: 1.04; letter-spacing: -0.025em; font-weight: 700; margin: 0 0 20px; text-wrap: balance; }
+.lede { font-size: 20px; line-height: 1.5; color: var(--muted); margin: 0 0 32px; max-width: 32em; }
+.lede strong { color: var(--ink); font-weight: 600; }
+.store { white-space: nowrap; display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 22px; border-radius: 999px; background: var(--accent); color: var(--card); font-weight: 600; text-decoration: none; }
+.store.soon { background: var(--chip); color: var(--ink); cursor: default; }
+.aside { margin: 14px 0 0; font-size: 15px; color: var(--muted); }
+
+/* The live code card, drawn like the app's account card */
+
+.stage { position: relative; margin: 0; padding: 28px 0 0 28px; }
+.stage::before { content: ""; position: absolute; inset: 0 28px 68px 0; border-radius: 30px; background: var(--accent); opacity: .14; }
+.card { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 30px; padding: 28px 28px 30px; box-shadow: 0 24px 48px -24px rgba(5, 6, 31, .28); }
+.acct { display: flex; align-items: center; gap: 16px; }
+.mono { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; background: #0F8B6C; color: #fff; font-weight: 700; font-size: 22px; flex: none; }
+.acct b { display: block; font-size: 21px; line-height: 1.2; }
+.acct span { color: var(--muted); }
+.code { font-size: clamp(46px, 6vw, 72px); font-weight: 600; letter-spacing: .01em; line-height: 1; margin: 24px 0 18px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.code i { display: inline-block; width: .32em; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip { display: inline-block; padding: 5px 14px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 15px; font-weight: 500; }
+.chip.orange { background: color-mix(in srgb, var(--expiring) 14%, var(--card)); color: var(--orange-text); }
+
+/* Privacy ledger */
+
+.band { background: var(--band); color: var(--band-ink); padding-block: clamp(56px, 9vw, 112px); }
+.band .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: clamp(32px, 6vw, 80px); align-items: start; }
+h2 { font-size: clamp(30px, 4vw, 40px); line-height: 1.08; letter-spacing: -0.02em; font-weight: 700; margin: 0 0 18px; text-wrap: balance; }
+.band p { color: var(--band-muted); margin: 0 0 16px; max-width: 30em; }
+.band a { color: var(--band-ink); }
+.ledger { margin: 0; border-top: 1px solid var(--band-line); }
+.ledger div { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; padding: 17px 0; border-bottom: 1px solid var(--band-line); }
+.ledger dd { margin: 0; font-weight: 600; text-align: right; white-space: nowrap; }
+
+/* Features */
+
+.features { padding-block: clamp(56px, 9vw, 112px); }
+.features > h2 { max-width: 16em; }
+.shots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(20px, 3vw, 40px); margin: 40px 0 64px; }
+.shots figure { margin: 0; }
+.shots img { display: block; width: 100%; height: auto; border-radius: 28px; border: 1px solid var(--line); background: var(--card); }
+.shots figcaption { margin-top: 18px; color: var(--muted); }
+.shots figcaption b { display: block; color: var(--ink); font-weight: 600; margin-bottom: 2px; }
+
+.specs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(24px, 5vw, 64px); margin: 0; border-top: 1px solid var(--line); }
+.specs div { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.specs dt { font-weight: 600; }
+.specs dd { margin: 0; color: var(--muted); }
+
+/* Questions and footer */
+
+.faq { padding-block: 0 clamp(56px, 9vw, 112px); }
+.faq .qs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px clamp(24px, 5vw, 64px); margin-top: 32px; }
+.faq h3 { font-size: 18px; line-height: 1.35; margin: 0 0 6px; }
+.faq p { margin: 0; color: var(--muted); max-width: 34em; }
+
+footer { border-top: 1px solid var(--line); padding-block: 28px 40px; font-size: 15px; color: var(--muted); }
+footer .wrap { display: flex; justify-content: space-between; gap: 12px 32px; flex-wrap: wrap; }
+footer p { margin: 0; }
+footer a { color: inherit; white-space: nowrap; }
+
+/* Privacy policy page */
+
+.doc { max-width: 680px; padding-block: clamp(32px, 6vw, 72px) clamp(56px, 9vw, 96px); }
+.doc h1 { font-size: clamp(34px, 5vw, 46px); }
+.doc h2 { font-size: 22px; letter-spacing: -0.01em; margin: 40px 0 10px; }
+.doc .summary { font-size: 19px; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 20px 24px; margin: 28px 0 8px; }
+.doc li { margin-bottom: 8px; }
+.doc .updated { margin-top: 40px; color: var(--muted); font-size: 15px; }
+
+@media (max-width: 860px) {
+  .band .wrap { grid-template-columns: minmax(0, 1fr); }
+  .specs { grid-template-columns: minmax(0, 1fr); }
+  .faq .qs { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .lede { font-size: 18px; }
+  .shots { grid-template-columns: minmax(0, 1fr); max-width: 300px; margin-inline: auto; }
+  .specs div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .stage { padding: 16px 0 0 16px; }
+  .stage::before { inset: 0 16px 28px 0; }
+  .card { padding: 22px 20px 24px; border-radius: 24px; }
+}
+
+@media (max-width: 600px) {
+  .top { flex-wrap: wrap; row-gap: 2px; padding-block: 18px 0; }
+  .brand { white-space: nowrap; }
+  .top nav { gap: 0 14px; font-size: 16px; }
+  .top nav a { display: inline-flex; align-items: center; min-height: 44px; }
+}
+
+@media (max-width: 720px) {
+  .hero { grid-template-columns: minmax(0, 1fr); }
+  .stage { max-width: 520px; }
+}
+@media (max-width: 360px) {
+  .top nav { gap: 0 12px; font-size: 15px; }
+  .store { font-size: 15px; padding: 0 18px; }
+}

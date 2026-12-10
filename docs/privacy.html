@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy policy · Offline Authenticator</title>
+<meta name="description" content="Offline Authenticator has no accounts, no servers and no cloud sync, and no analytics, advertising, tracking, or crash-reporting SDKs. Your accounts are never sent to us.">
+<meta name="theme-color" content="#F2F1EC" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0D0E12" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://yasusora.com/authenticator/privacy.html">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Offline Authenticator">
+<meta property="og:title" content="Offline Authenticator privacy policy">
+<meta property="og:description" content="No accounts, no servers, no cloud sync, and no analytics, advertising, tracking, or crash-reporting SDKs. Your accounts are never sent to us.">
+<meta property="og:url" content="https://yasusora.com/authenticator/privacy.html">
+<meta property="og:image" content="https://yasusora.com/authenticator/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Offline Authenticator: sign-in codes made on your iPhone. No account, no cloud sync, no tracking.">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="wrap top">
+  <a class="brand" href="./">
+    <img src="icon.svg" alt="" width="36" height="36">
+    Offline Authenticator
+  </a>
+  <nav aria-label="Main">
+    <a href="./#privacy">Privacy</a>
+    <a href="./#features">Features</a>
+    <a href="./#faq">FAQ</a>
+    <a href="https://github.com/YasusoraTech/Authenticator">Source code</a>
+  </nav>
+</header>
+
+<main class="wrap doc" id="main">
+  <h1>Privacy policy</h1>
+
+  <p>Offline Authenticator is an iPhone app by Yasusora Technologies AB, based on the open-source
+    <a href="https://github.com/mattrubin/Authenticator">Authenticator</a> by Matt Rubin and the Authenticator authors.</p>
+
+  <p class="summary"><strong>In short: no accounts, no servers, no cloud sync, and no analytics, advertising,
+    tracking, or crash-reporting SDKs. Your accounts are never sent to us. Device backups and the encrypted backup files you export
+    can contain your account data, and Universal Clipboard can share a one-time code you copy, as described below.</strong></p>
+
+  <h2>What the app stores, and where</h2>
+  <ul>
+    <li><strong>Your accounts</strong> (service, account name and secret key) are kept in the iOS Keychain,
+      not synced through iCloud Keychain.</li>
+    <li><strong>Tags, filters and settings</strong> are kept in the app's own storage.</li>
+    <li><strong>A copied one-time code</strong> goes to the clipboard, so Universal Clipboard can share it with
+      your other Apple devices. It is cleared from the clipboard after two minutes.</li>
+  </ul>
+  <p>iOS may include your accounts, tags, filters and settings in your device backups, depending on your settings.
+    Code generation works offline.</p>
+
+  <h2>Backups</h2>
+  <p>Back up your accounts, tags, and saved filters in one encrypted file.
+    <strong>Save Backup</strong> encrypts it with a passphrase you choose and saves it wherever you pick.
+    Anyone with the file and the passphrase can read your accounts. We never see either, and we can't
+    recover a forgotten passphrase. <strong>Restore Backup</strong> only reads the file you pick.</p>
+
+  <h2>Camera and Face ID</h2>
+  <p>The camera is used only while you scan a QR code; the image isn't saved or sent anywhere.
+    If you turn on the app lock, iOS checks your Face ID, Touch ID or passcode and only tells the app
+    whether it succeeded.</p>
+
+  <h2>Network, analytics and crash reports</h2>
+  <p>The app never connects to the internet on its own. The app has no analytics, advertising, tracking,
+    or crash-reporting SDKs. Links you tap open in a browser view and are covered by that site's own policy.
+    If you choose to share diagnostics with app developers through Apple, Apple may pass crash reports and
+    usage statistics to us (<a href="https://www.apple.com/privacy/">Apple's privacy policy</a>).</p>
+
+  <h2>This website</h2>
+  <p>No cookies, analytics, or third-party scripts or fonts. It is hosted on GitHub Pages, which may log
+    visits under <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>.</p>
+
+  <h2>Children, changes and contact</h2>
+  <p>The app collects no personal data from anyone, including children. Changes to this policy will be
+    posted here with a new date. Questions: <a href="mailto:support@yasusora.com">support@yasusora.com</a>.
+    Data controller: Yasusora Technologies AB, Sweden.</p>
+
+  <p class="updated">Last updated: <time datetime="2026-12-10">December 10, 2026</time></p>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>&copy; 2026 Yasusora Technologies AB &middot; <a href="./">Home</a></p>
+    <p>Based on <a href="https://github.com/mattrubin/Authenticator">Authenticator</a> by Matt Rubin and the Authenticator authors, used under the MIT License.</p>
+  </div>
+</footer>
+</body>
+</html>

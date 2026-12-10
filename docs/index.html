@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Offline Authenticator: private two-factor codes for iPhone</title>
+<meta name="description" content="A two-factor authentication app for iPhone with no account, no cloud sync and no tracking. Code generation works offline.">
+<link rel="canonical" href="https://yasusora.com/authenticator/">
+<meta name="theme-color" content="#F2F1EC" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0D0E12" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Offline Authenticator">
+<meta property="og:title" content="Offline Authenticator: sign-in codes made on your iPhone">
+<meta property="og:description" content="Two-factor authentication for iPhone with no account, no cloud sync and no tracking. Code generation works offline.">
+<meta property="og:url" content="https://yasusora.com/authenticator/">
+<meta property="og:image" content="https://yasusora.com/authenticator/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Offline Authenticator: sign-in codes made on your iPhone. No account, no cloud sync, no tracking.">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+
+<link rel="stylesheet" href="style.css">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://yasusora.com/authenticator/#org",
+      "name": "Yasusora Technologies AB",
+      "email": "support@yasusora.com",
+      "logo": "https://yasusora.com/authenticator/apple-touch-icon.png",
+      "sameAs": ["https://github.com/YasusoraTech"],
+      "address": { "@type": "PostalAddress", "addressCountry": "SE" }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://yasusora.com/authenticator/#site",
+      "url": "https://yasusora.com/authenticator/",
+      "name": "Offline Authenticator",
+      "inLanguage": "en",
+      "publisher": { "@id": "https://yasusora.com/authenticator/#org" }
+    },
+    {
+      "@type": "MobileApplication",
+      "@id": "https://yasusora.com/authenticator/#app",
+      "name": "Offline Authenticator",
+      "description": "A two-factor authentication app for iPhone, coming soon to the App Store. It makes time-based (TOTP) and counter-based (HOTP) one-time codes on the device, with no account, no cloud sync, no analytics and no ads.",
+      "operatingSystem": "iOS 16 or later",
+      "applicationCategory": "SecurityApplication",
+      "softwareVersion": "1.0",
+      "url": "https://yasusora.com/authenticator/",
+      "image": "https://yasusora.com/authenticator/apple-touch-icon.png",
+      "screenshot": [
+        "https://yasusora.com/authenticator/screenshots/1-accounts-1206.png",
+        "https://yasusora.com/authenticator/screenshots/2-tag-dark-1206.png",
+        "https://yasusora.com/authenticator/screenshots/5-settings-1206.png"
+      ],
+      "featureList": [
+        "Add accounts by QR code, otpauth:// link or manual entry",
+        "Time-based (TOTP, RFC 6238) and counter-based (HOTP, RFC 4226) codes",
+        "Optional Face ID, Touch ID or device-passcode lock",
+        "6, 7 or 8 digits with SHA-1, SHA-256 or SHA-512",
+        "Tags, saved filters and search",
+        "Back up your accounts, tags, and saved filters in one encrypted file",
+        "Accounts stored in the iOS Keychain, not synced to iCloud",
+        "Code generation works offline",
+        "No account and no cloud sync",
+        "The app has no analytics, advertising, tracking, or crash-reporting SDKs"
+      ],
+      "license": "https://opensource.org/licenses/MIT",
+      "isBasedOn": "https://github.com/mattrubin/Authenticator",
+      "publisher": { "@id": "https://yasusora.com/authenticator/#org" }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://yasusora.com/authenticator/#faq",
+      "mainEntity": [
+        { "@type": "Question", "name": "Does Offline Authenticator collect any of my data?",
+          "acceptedAnswer": { "@type": "Answer", "text": "No. The app has no account and no servers, so your accounts are never sent to us. The app has no analytics, advertising, tracking, or crash-reporting SDKs. Your iOS device backups and the encrypted backup files you export can contain your account data, and when you copy a one-time code, Universal Clipboard can share that code with your other Apple devices. If you choose to share diagnostics with app developers through Apple, Apple may send us crash reports and usage statistics." } },
+        { "@type": "Question", "name": "Does it work without an internet connection?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes. Code generation works offline: codes are made on your iPhone from each account's secret key and the current time (or a counter). The app doesn't connect to the internet on its own; only links you open load web pages, in a browser view." } },
+        { "@type": "Question", "name": "Which websites does it work with?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Most websites that let you use an authenticator app for two-factor sign-in, because they use the open TOTP and HOTP standards. A few services, such as Steam, use their own systems instead, and those won't work." } },
+        { "@type": "Question", "name": "Are my accounts synced to iCloud?",
+          "acceptedAnswer": { "@type": "Answer", "text": "No. Your accounts are kept in the iOS Keychain on your iPhone and are not synced through iCloud Keychain. To keep a copy, make an encrypted backup of your iPhone on a Mac or PC, or save an encrypted backup file from the app. iCloud backups only bring your accounts back on the same iPhone." } },
+        { "@type": "Question", "name": "How do I move my accounts to a new iPhone?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Either way works. Restore the new iPhone from an encrypted Mac or PC backup of the old one (made in Finder or the Apple Devices app with Encrypt local backup turned on), and your accounts come with it. Or, on your old iPhone, open Settings in the app, tap Save Backup, choose a passphrase and save the file, then on the new iPhone tap Restore Backup, pick the file, enter the passphrase, and tap Restore to confirm. Nothing already in the app is deleted." } },
+        { "@type": "Question", "name": "How are backups protected, and what if I forget the passphrase?",
+          "acceptedAnswer": { "@type": "Answer", "text": "A backup is encrypted with AES-256-GCM, using a key made from your passphrase with PBKDF2-HMAC-SHA256 and 600,000 rounds. We never see the file or the passphrase, so a forgotten passphrase cannot be recovered. Save a new backup while the app still has your accounts." } },
+        { "@type": "Question", "name": "What if I lose my iPhone and have no backup?",
+          "acceptedAnswer": { "@type": "Answer", "text": "We can't restore your accounts, because we never had them. Sign in to each website with the recovery codes it gave you when you turned on two-factor sign-in, then add the account again. To avoid this, keep an encrypted Mac or PC backup of your iPhone, or save a backup file from the app somewhere other than your iPhone." } },
+        { "@type": "Question", "name": "Can I move accounts from another authenticator app?",
+          "acceptedAnswer": { "@type": "Answer", "text": "If the other app or the website can show an account's QR code or secret key, add the account by scanning or typing it. Export files from other apps can't be imported." } }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="wrap top">
+  <a class="brand" href="./">
+    <img src="icon.svg" alt="" width="36" height="36">
+    Offline Authenticator
+  </a>
+  <nav aria-label="Main">
+    <a href="#privacy">Privacy</a>
+    <a href="#features">Features</a>
+    <a href="#faq">FAQ</a>
+    <a href="https://github.com/YasusoraTech/Authenticator">Source code</a>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="wrap hero">
+    <div>
+      <h1>Sign-in codes made on your iPhone</h1>
+      <p class="lede">Offline Authenticator is a two-factor authentication app. It makes the one-time codes websites ask for when you sign in.
+        <strong>No account, no cloud sync, no tracking.</strong> Code generation works offline.</p>
+      <!-- When the app is live, replace this span with:
+           <a class="store" href="https://apps.apple.com/app/idXXXXXXXXXX">Download on the App Store</a> -->
+      <span class="store soon">Coming soon to the App Store</span>
+      <p class="aside">For iPhone with iOS 16 or later. Open source under the MIT License.</p>
+    </div>
+
+    <figure class="stage">
+      <div class="card" role="img" aria-label="An example account card in the app, showing a six-digit code">
+        <div class="acct">
+          <div class="mono">E</div>
+          <div><b>Example</b><span>you@example.com</span></div>
+        </div>
+        <div class="code">482<i></i>913</div>
+        <div class="chips"><span class="chip"># Personal</span><span class="chip orange"># Studio</span></div>
+      </div>
+    </figure>
+  </section>
+
+  <section class="band" id="privacy" aria-labelledby="privacy-title">
+    <div class="wrap">
+      <div>
+        <h2 id="privacy-title">Your accounts never come to us</h2>
+        <p>Each account's secret key is what makes its codes, so anyone who has the key can make them too.
+          The app keeps your keys in the iOS Keychain on your iPhone and doesn't sync them through iCloud Keychain. We have no servers for them to go to.
+          Your iOS device backups and the encrypted backup files you export can contain your account data. When you copy a one-time code, Universal Clipboard can share that code with your other Apple devices.</p>
+        <p>The app has no analytics, advertising, tracking, or crash-reporting SDKs. The source is public, so you don't have to take our word for it.</p>
+        <p><a href="privacy.html">Read the privacy policy</a></p>
+      </div>
+      <dl class="ledger">
+        <div><dt>Account to sign up for</dt><dd>None</dd></div>
+        <div><dt>Servers that hold your data</dt><dd>None</dd></div>
+        <div><dt>Analytics and crash-reporting SDKs</dt><dd>None</dd></div>
+        <div><dt>Advertising and tracking SDKs</dt><dd>None</dd></div>
+        <div><dt>Connects to the internet on its own</dt><dd>Never</dd></div>
+        <div><dt>Secret keys synced through iCloud Keychain</dt><dd>No</dd></div>
+        <div><dt>Cookies or analytics on this website</dt><dd>None</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="wrap features" id="features" aria-labelledby="features-title">
+    <h2 id="features-title">Made for long lists of accounts</h2>
+    <div class="shots">
+      <figure>
+        <picture>
+          <source type="image/webp" srcset="screenshots/1-accounts-480.webp 480w, screenshots/1-accounts-960.webp 960w" sizes="(max-width: 600px) 300px, 340px">
+          <img src="screenshots/1-accounts-1206.png" width="1206" height="2622" loading="lazy" decoding="async"
+               alt="The account list, with each account's code, tags and countdown bar">
+        </picture>
+        <figcaption><b>Every code at a glance</b>Big codes; time-based ones show a countdown bar, and counter-based ones have a button for the next code. Tap a code to copy it.</figcaption>
+      </figure>
+      <figure>
+        <picture>
+          <source type="image/webp" srcset="screenshots/2-tag-dark-480.webp 480w, screenshots/2-tag-dark-960.webp 960w" sizes="(max-width: 600px) 300px, 340px">
+          <img src="screenshots/2-tag-dark-1206.png" width="1206" height="2622" loading="lazy" decoding="async"
+               alt="Accounts with the Studio tag, in dark mode">
+        </picture>
+        <figcaption><b>Tags and saved filters</b>Tag accounts by color, then save filters such as &ldquo;everything except Old.&rdquo;</figcaption>
+      </figure>
+      <figure>
+        <picture>
+          <source type="image/webp" srcset="screenshots/5-settings-480.webp 480w, screenshots/5-settings-960.webp 960w" sizes="(max-width: 600px) 300px, 340px">
+          <img src="screenshots/5-settings-1206.png" width="1206" height="2622" loading="lazy" decoding="async"
+               alt="Settings, with tags, saved filters and backups">
+        </picture>
+        <figcaption><b>Encrypted backups</b>Back up your accounts, tags, and saved filters in one encrypted file.</figcaption>
+      </figure>
+    </div>
+
+    <dl class="specs">
+      <div><dt>Adding accounts</dt><dd>Scan a QR code, open an <code>otpauth://</code> link, or type the details in.</dd></div>
+      <div><dt>Code types</dt><dd>Time-based (TOTP) and counter-based (HOTP), as in RFC 6238 and RFC 4226.</dd></div>
+      <div><dt>Options</dt><dd>6, 7 or 8 digits; SHA-1, SHA-256 or SHA-512.</dd></div>
+      <div><dt>Finding accounts</dt><dd>Search by service or account name, or filter by tag.</dd></div>
+      <div><dt>Storage</dt><dd>The iOS Keychain on your iPhone. Not synced through iCloud.</dd></div>
+      <div><dt>App lock</dt><dd>Optionally ask for Face ID, Touch ID or your device passcode when the app opens.</dd></div>
+      <div><dt>Backups</dt><dd>Back up your accounts, tags, and saved filters in one encrypted file, saved wherever you choose; restoring it never deletes what's already in the app. Accounts are also included in encrypted Mac or PC backups of your iPhone.</dd></div>
+    </dl>
+  </section>
+
+  <section class="wrap faq" id="faq" aria-labelledby="faq-title">
+    <h2 id="faq-title">Questions</h2>
+    <div class="qs">
+      <div>
+        <h3>Does Offline Authenticator collect any of my data?</h3>
+        <p>No. The app has no account and no servers, so your accounts are never sent to us. The app has no analytics, advertising, tracking, or crash-reporting SDKs. Your iOS device backups and the encrypted backup files you export can contain your account data, and when you copy a one-time code, Universal Clipboard can share that code with your other Apple devices. If you choose to share diagnostics with app developers through Apple, Apple may send us crash reports and usage statistics.</p>
+      </div>
+      <div>
+        <h3>Does it work without an internet connection?</h3>
+        <p>Yes. Code generation works offline: codes are made on your iPhone from each account's secret key and the current time (or a counter). The app doesn't connect to the internet on its own; only links you open load web pages, in a browser view.</p>
+      </div>
+      <div>
+        <h3>Which websites does it work with?</h3>
+        <p>Most websites that let you use an authenticator app for two-factor sign-in, because they use the open TOTP and HOTP standards. A few services, such as Steam, use their own systems instead, and those won't work.</p>
+      </div>
+      <div>
+        <h3>Are my accounts synced to iCloud?</h3>
+        <p>No. Your accounts are kept in the iOS Keychain on your iPhone and are not synced through iCloud Keychain. To keep a copy, make an encrypted backup of your iPhone on a Mac or PC, or save an encrypted backup file from the app. iCloud backups only bring your accounts back on the same iPhone.</p>
+      </div>
+      <div>
+        <h3>How do I move my accounts to a new iPhone?</h3>
+        <p>Either way works. Restore the new iPhone from an encrypted Mac or PC backup of the old one (made in Finder or the Apple Devices app with Encrypt local backup turned on), and your accounts come with it. Or, on your old iPhone, open Settings in the app, tap Save Backup, choose a passphrase and save the file, then on the new iPhone tap Restore Backup, pick the file, enter the passphrase, and tap Restore to confirm. Nothing already in the app is deleted.</p>
+      </div>
+      <div>
+        <h3>How are backups protected, and what if I forget the passphrase?</h3>
+        <p>A backup is encrypted with AES-256-GCM, using a key made from your passphrase with PBKDF2-HMAC-SHA256 and 600,000 rounds. We never see the file or the passphrase, so a forgotten passphrase cannot be recovered. Save a new backup while the app still has your accounts.</p>
+      </div>
+      <div>
+        <h3>What if I lose my iPhone and have no backup?</h3>
+        <p>We can't restore your accounts, because we never had them. Sign in to each website with the recovery codes it gave you when you turned on two-factor sign-in, then add the account again. To avoid this, keep an encrypted Mac or PC backup of your iPhone, or save a backup file from the app somewhere other than your iPhone.</p>
+      </div>
+      <div>
+        <h3>Can I move accounts from another authenticator app?</h3>
+        <p>If the other app or the website can show an account's QR code or secret key, add the account by scanning or typing it. Export files from other apps can't be imported.</p>
+      </div>
+      <div id="support">
+        <h3>Something else?</h3>
+        <p><a href="https://github.com/YasusoraTech/Authenticator/issues">Open an issue on GitHub</a>, or email <a href="mailto:support@yasusora.com">support@yasusora.com</a>.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>&copy; 2026 Yasusora Technologies AB &middot; <a href="privacy.html">Privacy policy</a></p>
+    <p>Based on <a href="https://github.com/mattrubin/Authenticator">Authenticator</a> by Matt Rubin and the Authenticator authors, used under the MIT License.</p>
+  </div>
+</footer>
+
+</body>
+</html>
