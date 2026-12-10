@@ -63,6 +63,27 @@ func changesFrom<T: Identifiable>(_ oldItems: [T], to newItems: [T]) -> [Change<
 }
 
 // Diff algorithm from the Eugene Myers' paper "An O(ND) Difference Algorithm and Its Variations"
+/// One change in an edit path. Paths share their earlier steps, so extending a path doesn't copy it.
+private final class ChangePath {
+    let change: Change<Int>
+    let previous: ChangePath?
+
+    init(_ change: Change<Int>, after previous: ChangePath?) {
+        self.change = change
+        self.previous = previous
+    }
+
+    static func changes(endingWith path: ChangePath?) -> [Change<Int>] {
+        var changes: [Change<Int>] = []
+        var step = path
+        while let current = step {
+            changes.append(current.change)
+            step = current.previous
+        }
+        return changes.reversed()
+    }
+}
+
 private func changes<T>(from oldItems: [T], to newItems: [T], hasSameIdentity: (T, T) -> Bool, isEqual: (T, T) -> Bool) -> [Change<Int>] {
     let MAX = oldItems.count + newItems.count
     guard MAX > 0 else {
@@ -70,34 +91,36 @@ private func changes<T>(from oldItems: [T], to newItems: [T], hasSameIdentity: (
     }
     let numDiagonals = (2 * MAX) + 1
     var V: [Int] = Array(repeating: 0, count: numDiagonals)
-    var changesInDiagonal: [[Change<Int>]] = Array(repeating: [], count: numDiagonals)
+    // The furthest-reaching path on each diagonal. Each step links to its predecessor instead of copying an array of
+    // all previous changes, which keeps the diff at O((N+M)D) instead of O((N+M)D²).
+    var pathInDiagonal: [ChangePath?] = Array(repeating: nil, count: numDiagonals)
     for D in 0...MAX {
         for k in stride(from: -D, through: D, by: 2) {
             var x: Int
-            var changes: [Change<Int>]
+            var path: ChangePath?
             if D == 0 {
                 x = 0
-                changes = []
+                path = nil
             } else
             if k == -D || (k != D && V[(k - 1) + MAX] < V[(k + 1) + MAX]) {
                 x = V[(k + 1) + MAX]
-                changes = changesInDiagonal[(k + 1) + MAX] + [.insert(index: (x - k) - 1)]
+                path = ChangePath(.insert(index: (x - k) - 1), after: pathInDiagonal[(k + 1) + MAX])
             } else {
                 x = V[(k - 1) + MAX] + 1
-                changes = changesInDiagonal[(k - 1) + MAX] + [.delete(index: x - 1)]
+                path = ChangePath(.delete(index: x - 1), after: pathInDiagonal[(k - 1) + MAX])
             }
             var y = x - k
             while x < oldItems.count && y < newItems.count
                 && hasSameIdentity(oldItems[x], newItems[y]) {
                     if !isEqual(oldItems[x], newItems[y]) {
-                        changes += [.update(oldIndex: x, newIndex: y)]
+                        path = ChangePath(.update(oldIndex: x, newIndex: y), after: path)
                     }
                     (x, y) = (x + 1, y + 1)
             }
             V[k + MAX] = x
-            changesInDiagonal[k + MAX] = changes
+            pathInDiagonal[k + MAX] = path
             if x >= oldItems.count && y >= newItems.count {
-                return changes
+                return ChangePath.changes(endingWith: path)
             }
         }
     }

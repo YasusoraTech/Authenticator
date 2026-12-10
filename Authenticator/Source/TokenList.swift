@@ -29,35 +29,30 @@ import UniformTypeIdentifiers
 import OneTimePassword
 
 struct TokenList: Component {
+    /// How long a copied password stays on the pasteboard.
+    static let copiedPasswordLifetime: TimeInterval = 120
+
     private var filter: String?
 
     // MARK: View Model
 
     typealias ViewModel = TokenListViewModel
 
-    func viewModel(with persistentTokens: [PersistentToken], at displayTime: DisplayTime, digitGroupSize: Int) -> (viewModel: TokenListViewModel, nextRefreshTime: Date) {
+    func viewModel(with persistentTokens: [PersistentToken], at displayTime: DisplayTime, digitGroupSize: Int,
+                   canReorder: Bool, library: TokenLibrary?) -> (viewModel: TokenListViewModel, nextRefreshTime: Date) {
         let isFiltering = !(filter ?? "").isEmpty
         let rowModels = filteredTokens(from: persistentTokens).map({
-            TokenRowModel(persistentToken: $0,
-                          displayTime: displayTime,
-                          digitGroupSize: digitGroupSize,
-                          canReorder: !isFiltering)
+            let tagIDs = library?.tagIDs(for: $0.identifier) ?? []
+            let tags = library?.tags.filter { tagIDs.contains($0.id) } ?? []
+            return TokenRowModel(persistentToken: $0,
+                                 displayTime: displayTime,
+                                 digitGroupSize: digitGroupSize,
+                                 canReorder: canReorder && !isFiltering, tagNames: tags.map(\.name),
+                                 tagColors: tags.map(\.colorKey))
         })
 
-        let lastRefreshTime = persistentTokens.reduce(.distantPast) { (lastRefreshTime, persistentToken) in
-            max(lastRefreshTime, persistentToken.lastRefreshTime(before: displayTime))
-        }
-        let nextRefreshTime = persistentTokens.reduce(.distantFuture) { (nextRefreshTime, persistentToken) in
-            min(nextRefreshTime, persistentToken.nextRefreshTime(after: displayTime))
-        }
-
-        let viewModel = TokenListViewModel(
-            rowModels: rowModels,
-            progressRingViewModel: persistentTokens.isEmpty ? nil :
-                ProgressRingViewModel(startTime: lastRefreshTime, endTime: nextRefreshTime),
-            totalTokens: persistentTokens.count,
-            isFiltering: isFiltering
-        )
+        let nextRefreshTime = persistentTokens.compactMap { $0.timing(at: displayTime)?.endTime }.min() ?? .distantFuture
+        let viewModel = TokenListViewModel(rowModels: rowModels, totalTokens: persistentTokens.count, isFiltering: isFiltering)
 
         return (viewModel: viewModel, nextRefreshTime: nextRefreshTime)
     }
@@ -102,6 +97,7 @@ extension TokenList {
 
         case showErrorMessage(String)
         case showSuccessMessage(String)
+        case passwordCopied
         case showBackupInfo
         case showInfo
     }
@@ -143,31 +139,27 @@ extension TokenList {
     }
 
     private mutating func copyPassword(_ password: String) -> Effect {
-        let pasteboard = UIPasteboard.general
-        pasteboard.setValue(password, forPasteboardType: UTType.utf8PlainText.identifier)
-        // Show an ephemeral success message.
-        return .showSuccessMessage("Copied")
+        // Allow Universal Clipboard so the code can be pasted on the user's other Apple devices,
+        // and clear it once it's no longer useful.
+        UIPasteboard.general.setItems(
+            [[UTType.utf8PlainText.identifier: password]],
+            options: [.expirationDate: Date().addingTimeInterval(TokenList.copiedPasswordLifetime)]
+        )
+        // The card shows its own confirmation; the app controller adds haptics and a spoken announcement.
+        return .passwordCopied
     }
 }
 
-private extension PersistentToken {
-    func lastRefreshTime(before displayTime: DisplayTime) -> Date {
-        switch token.generator.factor {
-        case .counter:
-            return .distantPast
-        case .timer(let period):
-            let epoch = displayTime.timeIntervalSince1970
-            return Date(timeIntervalSince1970: epoch - epoch.truncatingRemainder(dividingBy: period))
+extension PersistentToken {
+    func timing(at displayTime: DisplayTime) -> ProgressRingViewModel? {
+        guard case .timer(let period) = token.generator.factor else {
+            return nil
         }
-    }
-
-    func nextRefreshTime(after displayTime: DisplayTime) -> Date {
-        switch token.generator.factor {
-        case .counter:
-            return .distantFuture
-        case .timer(let period):
-            let epoch = displayTime.timeIntervalSince1970
-            return Date(timeIntervalSince1970: epoch + (period - epoch.truncatingRemainder(dividingBy: period)))
-        }
+        let epoch = displayTime.timeIntervalSince1970
+        let start = epoch - epoch.truncatingRemainder(dividingBy: period)
+        return ProgressRingViewModel(
+            startTime: Date(timeIntervalSince1970: start),
+            endTime: Date(timeIntervalSince1970: start + period)
+        )
     }
 }

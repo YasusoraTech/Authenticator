@@ -23,11 +23,13 @@
 //  SOFTWARE.
 //
 
+import Foundation
 import OneTimePassword
 
 struct TokenEditForm: Component {
     private let persistentToken: PersistentToken
 
+    private var tags: TokenTagDraft
     private var issuer: String
     private var name: String
 
@@ -37,8 +39,9 @@ struct TokenEditForm: Component {
 
     // MARK: Initialization
 
-    init(persistentToken: PersistentToken) {
+    init(persistentToken: PersistentToken, tagIDs: Set<UUID>) {
         self.persistentToken = persistentToken
+        tags = TokenTagDraft(selected: tagIDs)
         issuer = persistentToken.token.issuer
         name = persistentToken.token.name
     }
@@ -50,6 +53,7 @@ extension TokenEditForm: TableViewModelRepresentable {
     enum Action {
         case issuer(String)
         case name(String)
+        case tags(TokenTagDraft)
         case cancel
         case submit
     }
@@ -63,15 +67,18 @@ extension TokenEditForm: TableViewModelRepresentable {
 extension TokenEditForm {
     typealias ViewModel = TableViewModel<TokenEditForm>
 
-    var viewModel: ViewModel {
+    var viewModel: ViewModel { viewModel(availableTags: []) }
+
+    func viewModel(availableTags: [TokenTag]) -> ViewModel {
         return TableViewModel(
             title: "Edit Token",
-            leftBarButton: BarButtonViewModel(style: .cancel, action: .cancel),
-            rightBarButton: BarButtonViewModel(style: .done, action: .submit, enabled: isValid),
+            leftBarButton: BarButtonViewModel(style: .cancel, action: .cancel, enabled: true, title: nil),
+            rightBarButton: BarButtonViewModel(style: .done, action: .submit, enabled: isValid, title: "Save"),
             sections: [
                 [
                     issuerRowModel,
                     nameRowModel,
+                    .tags(available: availableTags, draft: tags, update: Action.tags),
                 ],
             ],
             doneKeyAction: .submit
@@ -106,7 +113,7 @@ extension TokenEditForm {
 extension TokenEditForm {
     enum Effect {
         case cancel
-        case saveChanges(Token, PersistentToken)
+        case saveChanges(Token, PersistentToken, TokenTagDraft)
         case showErrorMessage(String)
     }
 
@@ -116,6 +123,8 @@ extension TokenEditForm {
             self.issuer = issuer
         case let .name(name):
             self.name = name
+        case .tags(let tags):
+            self.tags = tags
         case .cancel:
             return .cancel
         case .submit:
@@ -134,6 +143,6 @@ extension TokenEditForm {
             issuer: issuer,
             generator: persistentToken.token.generator
         )
-        return .saveChanges(token, persistentToken)
+        return .saveChanges(token, persistentToken, tags)
     }
 }

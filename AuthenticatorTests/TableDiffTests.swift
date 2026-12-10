@@ -45,14 +45,20 @@ class TableDiffTests: XCTestCase {
             TokenRowModel(
                 persistentToken: persistentToken,
                 displayTime: DisplayTime(date: date),
-                digitGroupSize: defaultDigitGroupSize
+                digitGroupSize: defaultDigitGroupSize,
+                canReorder: true,
+                tagNames: [],
+                tagColors: []
             ),
         ]
         let after = [
             TokenRowModel(
                 persistentToken: persistentToken,
                 displayTime: DisplayTime(date: date),
-                digitGroupSize: defaultDigitGroupSize
+                digitGroupSize: defaultDigitGroupSize,
+                canReorder: true,
+                tagNames: [],
+                tagColors: []
             ),
         ]
 

@@ -42,9 +42,8 @@ protocol TextFieldRowCellDelegate: AnyObject {
     func textFieldCellDidReturn<Action>(_ textFieldCell: TextFieldRowCell<Action>)
 }
 
-private let preferredHeight: CGFloat = 74
-
 class TextFieldRowCell<Action>: UITableViewCell, UITextFieldDelegate {
+    private let fieldLabel = UILabel()
     let textField = UITextField()
     weak var delegate: TextFieldRowCellDelegate?
     var dispatchAction: ((Action) -> Void)?
@@ -65,30 +64,37 @@ class TextFieldRowCell<Action>: UITableViewCell, UITextFieldDelegate {
     // MARK: - Subviews
 
     private func configureSubviews() {
-        textLabel?.font = UIFont.systemFont(ofSize: 17, weight: .light)
+        fieldLabel.font = .rounded(.footnote, weight: .semibold)
+        fieldLabel.adjustsFontForContentSizeCategory = true
+        fieldLabel.textColor = .secondaryLabel
 
         textField.delegate = self
         textField.addTarget(self, action: #selector(TextFieldRowCell.textFieldValueChanged), for: .editingChanged)
-        textField.borderStyle = .roundedRect
-        textField.font = UIFont.systemFont(ofSize: 16, weight: .light)
-        contentView.addSubview(textField)
+        textField.font = .rounded(.body, weight: .regular)
+        textField.tintColor = .authenticatorAccent
+        textField.adjustsFontForContentSizeCategory = true
+
+        let fields = UIStackView(arrangedSubviews: [fieldLabel, textField])
+        fields.axis = .vertical
+        fields.spacing = 4
+        fields.translatesAutoresizingMaskIntoConstraints = false
+        contentView.addSubview(fields)
+        let guide = contentView.layoutMarginsGuide
+        NSLayoutConstraint.activate([
+            fields.leadingAnchor.constraint(equalTo: guide.leadingAnchor),
+            fields.trailingAnchor.constraint(equalTo: guide.trailingAnchor),
+            fields.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 12),
+            fields.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -12),
+            textField.heightAnchor.constraint(greaterThanOrEqualToConstant: 30),
+        ])
 
         accessibilityElements = [textField]
-    }
-
-    override func layoutSubviews() {
-        super.layoutSubviews()
-
-        let margin: CGFloat = 20
-        let width = contentView.bounds.width - (2 * margin)
-        textLabel?.frame = CGRect(x: margin, y: 15, width: width, height: 21)
-        textField.frame = CGRect(x: margin, y: 44, width: width, height: 30)
     }
 
     // MARK: - View Model
 
     func update(with viewModel: TextFieldRowViewModel<Action>) {
-        textLabel?.text = viewModel.label
+        fieldLabel.text = viewModel.label
         textField.placeholder = viewModel.placeholder
 
         textField.autocapitalizationType = viewModel.autocapitalizationType
@@ -107,7 +113,7 @@ class TextFieldRowCell<Action>: UITableViewCell, UITextFieldDelegate {
     }
 
     static func heightForRow(with viewModel: TextFieldRowViewModel<Action>) -> CGFloat {
-        return preferredHeight
+        return UITableView.automaticDimension
     }
 
     // MARK: - Target Action

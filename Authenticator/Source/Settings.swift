@@ -27,19 +27,36 @@ import Foundation
 
 private let digitGroupSizeKey = "password.digitGroupSize"
 private let defaultDigitGroupSize = 2
+private let requiresDeviceOwnerAuthenticationKey = "security.requiresDeviceOwnerAuthentication"
 
 final class Settings {
-    let userDefaults = UserDefaults.standard
+    let userDefaults: UserDefaults
+
+    init(userDefaults: UserDefaults) {
+        self.userDefaults = userDefaults
+    }
 
     var digitGroupSize: Int {
         get {
             guard userDefaults.object(forKey: digitGroupSizeKey) != nil else {
                 return defaultDigitGroupSize
             }
-            return userDefaults.integer(forKey: digitGroupSizeKey)
+            let storedValue = userDefaults.integer(forKey: digitGroupSizeKey)
+            // Ignore a corrupt or unexpected stored value instead of passing it on to the password formatter.
+            return storedValue > 0 ? storedValue : defaultDigitGroupSize
         }
         set {
             userDefaults.set(newValue, forKey: digitGroupSizeKey)
+        }
+    }
+
+    /// Whether opening the app asks for Face ID, Touch ID or the device passcode. Off unless the person turns it on.
+    var requiresDeviceOwnerAuthentication: Bool {
+        get {
+            userDefaults.bool(forKey: requiresDeviceOwnerAuthenticationKey)
+        }
+        set {
+            userDefaults.set(newValue, forKey: requiresDeviceOwnerAuthenticationKey)
         }
     }
 }

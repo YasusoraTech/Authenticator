@@ -2,7 +2,7 @@
 //  TokenListViewController.swift
 //  Authenticator
 //
-//  Copyright (c) 2013-2023 Authenticator authors
+//  Copyright (c) 2013-2026 Authenticator authors
 //
 //  Permission is hereby granted, free of charge, to any person obtaining a copy
 //  of this software and associated documentation files (the "Software"), to deal
@@ -25,15 +25,30 @@
 
 import UIKit
 
+/// The home screen: a large title naming the current view, a row of view chips (All, tags and
+/// saved filters), and the tokens as cards. Adding a token lives in the bottom toolbar.
 class TokenListViewController: UITableViewController {
-    private let dispatchAction: (TokenList.Action) -> Void
+    let dispatchAction: (TokenList.Action) -> Void
+    private let dispatchLibraryAction: (TokenLibraryAction) -> Void
     private var viewModel: TokenList.ViewModel
     private var ignoreTableViewUpdates = false
+    private var library = TokenLibrary()
+    private var digitGroupSize = 2
+    private var appLock: AppLockSetting?
+    private var selection: TokenSelection = .all
 
-    init(viewModel: TokenList.ViewModel, dispatchAction: @escaping (TokenList.Action) -> Void) {
+    private let searchController = UISearchController(searchResultsController: nil)
+    private let chipBar = ViewChipBar()
+    private let emptyView = EmptyStateView()
+    private var moreButton: UIBarButtonItem?
+    private var doneButton: UIBarButtonItem?
+
+    init(viewModel: TokenList.ViewModel, dispatchAction: @escaping (TokenList.Action) -> Void,
+         dispatchLibraryAction: @escaping (TokenLibraryAction) -> Void) {
         self.viewModel = viewModel
         self.dispatchAction = dispatchAction
-        super.init(nibName: nil, bundle: nil)
+        self.dispatchLibraryAction = dispatchLibraryAction
+        super.init(style: .plain)
     }
 
     @available(*, unavailable)
@@ -41,184 +56,248 @@ class TokenListViewController: UITableViewController {
         fatalError("init(coder:) has not been implemented")
     }
 
-    private var searchBar = SearchField(
-        frame: CGRect(
-            origin: .zero,
-            size: CGSize(width: 0, height: 44)
-        )
-    )
-
-    private lazy var noTokensLabel: UILabel = {
-        let title = "No Tokens"
-        let message = "Tap + to add a new token"
-        let titleAttributes = [NSAttributedString.Key.font: UIFont.systemFont(ofSize: 20, weight: .light)]
-        let messageAttributes = [NSAttributedString.Key.font: UIFont.systemFont(ofSize: 17, weight: .light)]
-        let plusAttributes = [NSAttributedString.Key.font: UIFont.systemFont(ofSize: 25, weight: .light)]
-
-        let noTokenString = NSMutableAttributedString(string: title + "\n", attributes: titleAttributes)
-        noTokenString.append(NSAttributedString(string: message, attributes: messageAttributes))
-        noTokenString.addAttributes(plusAttributes, range: (noTokenString.string as NSString).range(of: "+"))
-
-        let label = UILabel()
-        label.numberOfLines = 2
-        label.attributedText = noTokenString
-        label.textAlignment = .center
-        label.textColor = UIColor.otpForegroundColor
-        return label
-    }()
-
-    private lazy var noTokensButton: UIButton = {
-        let button = UIButton(type: .custom)
-        button.addTarget(self, action: #selector(addToken), for: .touchUpInside)
-
-        self.noTokensLabel.frame = button.bounds
-        self.noTokensLabel.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        button.addSubview(self.noTokensLabel)
-
-        button.accessibilityLabel = "No Tokens"
-        button.accessibilityHint = "Double-tap to add a new token."
-
-        return button
-    }()
-
-    private let backupWarningLabel: UILabel = {
-        let linkTitle = "Learn More →"
-        let message = "For security reasons, tokens will be stored only on this \(UIDevice.current.model), and will not be included in iCloud or unencrypted backups.  \(linkTitle)"
-        let paragraphStyle = NSMutableParagraphStyle()
-        paragraphStyle.lineHeightMultiple = 1.3
-        paragraphStyle.paragraphSpacing = 5
-        let attributedMessage = NSMutableAttributedString(string: message, attributes: [
-            .font: UIFont.systemFont(ofSize: 15, weight: .light),
-            .paragraphStyle: paragraphStyle,
-        ])
-        attributedMessage.addAttribute(.font, value: UIFont.italicSystemFont(ofSize: 15),
-                                       range: (attributedMessage.string as NSString).range(of: "not"))
-        attributedMessage.addAttribute(.font, value: UIFont.boldSystemFont(ofSize: 15),
-                                       range: (attributedMessage.string as NSString).range(of: linkTitle))
-
-        let label = UILabel()
-        label.numberOfLines = 0
-        label.attributedText = attributedMessage
-        label.textAlignment = .center
-        label.textColor = UIColor.otpForegroundColor
-        return label
-    }()
-
-    private lazy var backupWarning: UIButton = {
-        let button = UIButton(type: .custom)
-        button.addTarget(self, action: #selector(showBackupInfo), for: .touchUpInside)
-
-        self.backupWarningLabel.frame = button.bounds
-        self.backupWarningLabel.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        button.addSubview(self.backupWarningLabel)
-
-        button.accessibilityLabel = "For security reasons, tokens will be stored only on this \(UIDevice.current.model), and will not be included in iCloud or unencrypted backups."
-        button.accessibilityHint = "Double-tap to learn more."
-
-        return button
-    }()
-
-    private let infoButton = UIButton(type: .infoLight)
-
     // MARK: View Lifecycle
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        view.tintColor = .authenticatorAccent
+        tableView.backgroundColor = .canvas
+        tableView.separatorStyle = .none
+        tableView.rowHeight = UITableView.automaticDimension
+        tableView.estimatedRowHeight = 150
+        tableView.selfSizingInvalidation = .enabledIncludingConstraints
+        tableView.keyboardDismissMode = .onDrag
+        tableView.allowsSelectionDuringEditing = true
+        tableView.contentInset.bottom = 12
 
-        self.tableView.keyboardDismissMode = .interactive
-
-        self.title = "Authenticator"
-        self.view.backgroundColor = UIColor.otpBackgroundColor
-
-        // Configure table view
-        self.tableView.separatorStyle = .none
-        self.tableView.indicatorStyle = .white
-        self.tableView.contentInset = UIEdgeInsets(top: 10, left: 0, bottom: 0, right: 0)
-        self.tableView.allowsSelectionDuringEditing = true
-
-        // Configure navigation bar
-        self.navigationItem.titleView = searchBar
-
-        self.searchBar.delegate = self
-
-        // Configure toolbar
-        let addAction = #selector(TokenListViewController.addToken)
-        self.toolbarItems = [
-            self.editButtonItem,
-            UIBarButtonItem(barButtonSystemItem: .flexibleSpace, target: nil, action: nil),
-            UIBarButtonItem(customView: infoButton),
-            UIBarButtonItem(barButtonSystemItem: .flexibleSpace, target: nil, action: nil),
-            UIBarButtonItem(barButtonSystemItem: .add, target: self, action: addAction),
-        ]
-        self.navigationController?.isToolbarHidden = false
-
-        // Configure empty state
-        view.addSubview(noTokensButton)
-        view.addSubview(backupWarning)
-
-        infoButton.addTarget(self, action: #selector(TokenListViewController.showLicenseInfo), for: .touchUpInside)
-
-        // Update with current viewModel
-        self.updatePeripheralViews()
+        navigationItem.largeTitleDisplayMode = .always
+        configureBarItems()
+        configureSearch()
+        configureChips()
+        updateTitle()
+        updateHeader()
     }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        navigationController?.setToolbarHidden(false, animated: animated)
+    }
 
-        let searchSelector = #selector(TokenListViewController.filterTokens)
-        searchBar.textField.addTarget(self, action: searchSelector, for: .editingChanged)
-        searchBar.update(with: viewModel)
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        sizeTableViewAccessories()
     }
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
-
-        self.isEditing = false
+        setEditing(false, animated: false)
     }
 
-    override func viewWillLayoutSubviews() {
-        super.viewWillLayoutSubviews()
-
-        let labelMargin: CGFloat = 20
-        let insetBounds = view.bounds.insetBy(dx: labelMargin, dy: labelMargin)
-        let noTokensLabelSize = noTokensLabel.sizeThatFits(insetBounds.size)
-        let noTokensLabelOrigin = CGPoint(x: (view.bounds.width - noTokensLabelSize.width) / 2,
-                                          y: (view.bounds.height * 0.6 - noTokensLabelSize.height) / 2)
-        noTokensButton.frame = CGRect(origin: noTokensLabelOrigin, size: noTokensLabelSize)
-
-        let labelSize = backupWarningLabel.sizeThatFits(insetBounds.size)
-        let labelOrigin = CGPoint(x: labelMargin, y: view.bounds.maxY - labelMargin - labelSize.height)
-        backupWarning.frame = CGRect(origin: labelOrigin, size: labelSize)
+    override func setEditing(_ editing: Bool, animated: Bool) {
+        super.setEditing(editing, animated: animated)
+        if editing { view.endEditing(true) }
+        navigationItem.setRightBarButton(editing ? doneButton : moreButton, animated: animated)
     }
 
-    // MARK: Target Actions
+    // MARK: Configuration
 
+    private func configureBarItems() {
+        let libraryButton = UIBarButtonItem(image: UIImage(systemName: "gearshape"), style: .plain,
+                                            target: self, action: #selector(showLibrary))
+        libraryButton.accessibilityLabel = "Settings"
+        libraryButton.accessibilityHint = "Tags, saved filters, encrypted backups, and settings."
+        navigationItem.leftBarButtonItem = libraryButton
+
+        let more = UIBarButtonItem(image: UIImage(systemName: "ellipsis.circle"), menu: nil)
+        more.accessibilityLabel = "More"
+        moreButton = more
+        doneButton = .confirmButton("Done", target: self, action: #selector(finishEditing), enabled: true)
+        navigationItem.rightBarButtonItem = more
+        updateMoreMenu()
+
+        var add = UIButton.Configuration.filled()
+        add.title = "Add Account"
+        add.image = UIImage(systemName: "plus", withConfiguration: UIImage.SymbolConfiguration(weight: .bold))
+        add.imagePadding = 8
+        add.cornerStyle = .capsule
+        add.baseBackgroundColor = .authenticatorAccent
+        add.baseForegroundColor = .onAccent
+        add.contentInsets = NSDirectionalEdgeInsets(top: 10, leading: 20, bottom: 10, trailing: 22)
+        add.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
+            var attributes = incoming
+            attributes.font = UIFont.rounded(.headline, weight: .semibold)
+            return attributes
+        }
+        let addButton = UIButton(configuration: add)
+        addButton.accessibilityLabel = "Add token"
+        addButton.addTarget(self, action: #selector(addToken), for: .touchUpInside)
+        let addItem = UIBarButtonItem(customView: addButton)
+        if #available(iOS 26.0, *) {
+            addItem.hidesSharedBackground = true
+        }
+        toolbarItems = [.flexibleSpace(), addItem, .flexibleSpace()]
+    }
+
+    private func updateMoreMenu() {
+        let edit = UIAction(title: "Edit List", image: UIImage(systemName: "arrow.up.arrow.down"),
+                            attributes: viewModel.rowModels.isEmpty ? .disabled : []) { [weak self] _ in
+            self?.setEditing(true, animated: true)
+        }
+        let tags = UIAction(title: "Show Tags on Cards", image: UIImage(systemName: "number"),
+                            state: library.showsTags != false ? .on : .off) { [weak self] _ in
+            self?.dispatchLibraryAction(.toggleTagVisibility)
+        }
+        let newTag = UIAction(title: "New Tag", image: UIImage(systemName: "tag")) { [weak self] _ in
+            self?.dispatchLibraryAction(.editTag(nil))
+        }
+        let newFilter = UIAction(title: "New Saved Filter", image: UIImage(systemName: "line.3.horizontal.decrease"),
+                                 attributes: library.tags.isEmpty ? .disabled : []) { [weak self] _ in
+            self?.dispatchLibraryAction(.editFilter(nil))
+        }
+        moreButton?.menu = UIMenu(children: [
+            UIMenu(options: .displayInline, children: [edit, tags]),
+            UIMenu(options: .displayInline, children: [newTag, newFilter]),
+        ])
+    }
+
+    private func configureSearch() {
+        searchController.obscuresBackgroundDuringPresentation = false
+        searchController.searchResultsUpdater = self
+        searchController.searchBar.placeholder = "Search accounts"
+        searchController.searchBar.autocapitalizationType = .none
+        searchController.searchBar.searchTextField.accessibilityLabel = "Search tokens"
+        navigationItem.searchController = searchController
+        navigationItem.hidesSearchBarWhenScrolling = false
+        definesPresentationContext = true
+    }
+
+    private func configureChips() {
+        chipBar.onSelect = { [weak self] selection in
+            self?.dispatchLibraryAction(.select(selection))
+        }
+    }
+
+    // MARK: Header and footer sizing
+
+    private func sizeTableViewAccessories() {
+        guard tableView.bounds.width > 0 else {
+            return
+        }
+        if let header = tableView.tableHeaderView, resize(header) { tableView.tableHeaderView = header }
+        if let footer = tableView.tableFooterView, resize(footer) { tableView.tableFooterView = footer }
+    }
+
+    private func resize(_ accessory: UIView) -> Bool {
+        let width = tableView.bounds.width
+        let size = accessory.systemLayoutSizeFitting(CGSize(width: width, height: 0),
+                                                     withHorizontalFittingPriority: .required,
+                                                     verticalFittingPriority: .fittingSizeLevel)
+        let frame = CGRect(x: 0, y: 0, width: width, height: ceil(size.height))
+        guard accessory.frame.size != frame.size else {
+            return false
+        }
+        accessory.frame.size = frame.size
+        return true
+    }
+}
+
+// MARK: Actions
+extension TokenListViewController {
     @objc
-    func addToken() {
+    private func addToken() {
+        view.endEditing(true)
         dispatchAction(.beginAddToken)
     }
 
     @objc
-    func filterTokens() {
-        guard let filter = searchBar.text else {
-            return dispatchAction(.clearFilter)
+    private func finishEditing() {
+        setEditing(false, animated: true)
+    }
+
+    @objc
+    private func showLibrary() {
+        view.endEditing(true)
+        setEditing(false, animated: false)
+        let screen = LibraryViewController(library: library, selection: selection,
+                                           digitGroupSize: digitGroupSize, appLock: appLock) { [weak self] action in
+            self?.dispatchLibraryAction(action)
         }
-        dispatchAction(.filter(filter))
+        navigationController?.pushViewController(screen, animated: true)
     }
 
-    @objc
-    func showBackupInfo() {
-        dispatchAction(.showBackupInfo)
+    // MARK: Library
+
+    func updateLibrary(_ library: TokenLibrary, selection: TokenSelection, digitGroupSize: Int,
+                       appLock: AppLockSetting?) {
+        self.digitGroupSize = digitGroupSize
+        self.appLock = appLock
+        let changedSelection = self.selection != selection
+        let changed = self.library != library
+        self.library = library
+        self.selection = selection
+        for case let screen as LibraryViewController in navigationController?.viewControllers ?? [] {
+            screen.update(library: library, selection: selection, digitGroupSize: digitGroupSize, appLock: appLock)
+        }
+        guard isViewLoaded else {
+            return
+        }
+        if changedSelection || changed {
+            updateTitle()
+            updateMoreMenu()
+            updateHeader()
+        }
+        if changedSelection {
+            setEditing(false, animated: false)
+            tableView.setContentOffset(CGPoint(x: 0, y: -tableView.adjustedContentInset.top), animated: false)
+        }
     }
 
-    @objc
-    func showLicenseInfo() {
-        dispatchAction(.showInfo)
+    private func updateTitle() {
+        let name = library.views.first { $0.selection == selection }?.title
+        title = selection == .all ? "Accounts" : (name ?? "Accounts")
+    }
+
+    private func updateHeader() {
+        let count = viewModel.rowModels.count
+        let hasViews = !library.tags.isEmpty || !library.filters.isEmpty
+        chipBar.update(library: library, selection: selection)
+        // With no tags or saved filters, the row would only hold "All", so leave it out.
+        let showsChips = hasViews
+        if showsChips, tableView.tableHeaderView !== chipBar {
+            tableView.tableHeaderView = chipBar
+        } else if !showsChips, tableView.tableHeaderView != nil {
+            tableView.tableHeaderView = nil
+        }
+
+        if count == 0 {
+            if viewModel.isFiltering {
+                emptyView.show(symbol: "magnifyingglass", title: "No matches", message: nil)
+            } else if selection != .all {
+                emptyView.show(symbol: "tray", title: "Nothing here yet", message: "Edit an account to tag it.")
+            } else {
+                emptyView.show(symbol: "key.viewfinder", title: "No accounts yet", message: nil)
+            }
+            if tableView.tableFooterView !== emptyView {
+                tableView.tableFooterView = emptyView
+            }
+        } else if tableView.tableFooterView == nil || tableView.tableFooterView === emptyView {
+            // This runs on every update, so only swap the footer when it changes: setting one relayouts the table.
+            tableView.tableFooterView = UIView()
+        }
+
+        if isEditing && count == 0 {
+            setEditing(false, animated: true)
+        }
+        sizeTableViewAccessories()
     }
 }
 
 // MARK: UITableViewDataSource
 extension TokenListViewController {
+    override func tableView(_ tableView: UITableView, canMoveRowAt indexPath: IndexPath) -> Bool {
+        viewModel.rowModels[indexPath.row].canReorder
+    }
+
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
         return viewModel.rowModels.count
     }
@@ -233,14 +312,16 @@ extension TokenListViewController {
         let rowModel = viewModel.rowModels[indexPath.row]
         cell.update(with: rowModel)
         cell.dispatchAction = dispatchAction
+        cell.menuProvider = { [weak self] in self?.menu(for: rowModel) }
     }
 
     override func tableView(_ tableView: UITableView, editingStyleForRowAt indexPath: IndexPath) -> UITableViewCell.EditingStyle {
-        if tableView.isEditing {
-            return .delete
-        }
-        // Disable swipe-to-delete when the table view is not in editing mode.
-        return .none
+        // Only offer deletion in editing mode; swiping is reserved for the quick actions below.
+        tableView.isEditing ? .delete : .none
+    }
+
+    override func tableView(_ tableView: UITableView, shouldIndentWhileEditingRowAt indexPath: IndexPath) -> Bool {
+        true
     }
 
     override func tableView(_ tableView: UITableView, commit editingStyle: UITableViewCell.EditingStyle, forRowAt indexPath: IndexPath) {
@@ -262,11 +343,8 @@ extension TokenListViewController {
 
 // MARK: UITableViewDelegate
 extension TokenListViewController {
-    override func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
-        return 85
-    }
-
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        tableView.deselectRow(at: indexPath, animated: true)
         let rowModel = viewModel.rowModels[indexPath.row]
         if isEditing {
             dispatchAction(rowModel.editAction)
@@ -279,13 +357,19 @@ extension TokenListViewController {
 // MARK: TokenListPresenter
 extension TokenListViewController {
     func update(with viewModel: TokenList.ViewModel) {
-        let changes = changesFrom(self.viewModel.rowModels, to: viewModel.rowModels)
+        let oldRows = self.viewModel.rowModels
         let filtering = viewModel.isFiltering || self.viewModel.isFiltering
+        let emptinessChanged = oldRows.isEmpty != viewModel.rowModels.isEmpty
         self.viewModel = viewModel
 
-        if filtering && !changes.isEmpty {
+        // While searching, a different set of results is shown without animation. When the results are the same
+        // accounts (e.g. only the codes changed), update the visible cells in place instead of reloading them all.
+        let sameAccounts = oldRows.count == viewModel.rowModels.count
+            && zip(oldRows, viewModel.rowModels).allSatisfy { $0.hasSameIdentity(as: $1) }
+        if filtering && !sameAccounts {
             tableView.reloadData()
         } else if !ignoreTableViewUpdates {
+            let changes = changesFrom(oldRows, to: viewModel.rowModels)
             let sectionIndex = 0
             let tableViewChanges = changes.map({ change in
                 change.map({ row in
@@ -298,28 +382,10 @@ extension TokenListViewController {
                 }
             })
         }
-        updatePeripheralViews()
-    }
-
-    private func updatePeripheralViews() {
-        searchBar.update(with: viewModel)
-
-        tableView.isScrollEnabled = viewModel.hasTokens
-        editButtonItem.isEnabled = viewModel.hasTokens
-        noTokensButton.isHidden = viewModel.hasTokens
-        backupWarning.isHidden = viewModel.hasTokens
-
-        // Exit editing mode if no tokens remain
-        if self.isEditing && viewModel.rowModels.isEmpty {
-            self.setEditing(false, animated: true)
+        if emptinessChanged { updateMoreMenu() }
+        guard isViewLoaded else {
+            return
         }
-    }
-}
-
-extension TokenListViewController: UITextFieldDelegate {
-    // Dismisses keyboard when return is pressed
-    func textFieldShouldReturn(_ textField: UITextField) -> Bool {
-        textField.resignFirstResponder()
-        return false
+        updateHeader()
     }
 }

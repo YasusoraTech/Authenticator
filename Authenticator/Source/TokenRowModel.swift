@@ -30,6 +30,10 @@ struct TokenRowModel: Equatable, Identifiable {
     typealias Action = TokenList.Action
 
     let name, issuer, password: String
+    let timing: ProgressRingViewModel?
+    let tagNames: [String]
+    /// `TagPalette` keys, one per entry in `tagNames`.
+    let tagColors: [String]
     let showsButton: Bool
     let canReorder: Bool
     let buttonAction: Action
@@ -37,14 +41,18 @@ struct TokenRowModel: Equatable, Identifiable {
     let editAction: Action
     let deleteAction: Action
 
-    private let identifier: Data
+    let identifier: Data
 
-    init(persistentToken: PersistentToken, displayTime: DisplayTime, digitGroupSize: Int, canReorder reorderable: Bool = true) {
+    init(persistentToken: PersistentToken, displayTime: DisplayTime, digitGroupSize: Int, canReorder reorderable: Bool,
+         tagNames: [String], tagColors: [String]) {
         let rawPassword = (try? persistentToken.token.generator.password(at: displayTime.date)) ?? ""
 
+        self.tagNames = tagNames
+        self.tagColors = tagColors.count == tagNames.count ? tagColors : tagNames.map(TagPalette.automaticKey(for:))
         name = persistentToken.token.name
         issuer = persistentToken.token.issuer
         password = TokenRowModel.chunkPassword(rawPassword, chunkSize: digitGroupSize)
+        timing = persistentToken.timing(at: displayTime)
         if case .counter = persistentToken.token.generator.factor {
             showsButton = true
         } else {
@@ -62,8 +70,12 @@ struct TokenRowModel: Equatable, Identifiable {
         return (self.identifier == other.identifier)
     }
 
-    // Group the password into chunks of two digits, separated by spaces.
+    // Group the password into chunks of `chunkSize` digits, separated by spaces.
     private static func chunkPassword(_ password: String, chunkSize: Int) -> String {
+        // A non-positive stride would trap, so leave the password ungrouped rather than crash.
+        guard chunkSize > 0 else {
+            return password
+        }
         var mutablePassword = password
         for i in stride(from: chunkSize, to: mutablePassword.count, by: chunkSize).reversed() {
             mutablePassword.insert(" ", at: mutablePassword.index(mutablePassword.startIndex, offsetBy: i))

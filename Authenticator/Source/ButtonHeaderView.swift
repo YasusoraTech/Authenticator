@@ -56,9 +56,17 @@ class ButtonHeaderView<Action>: UIButton {
     // MARK: - Subviews
 
     private func configureSubviews() {
-        titleLabel?.textAlignment = .center
-        setTitleColor(.otpForegroundColor, for: .normal)
-        titleLabel?.font = UIFont.systemFont(ofSize: 16, weight: .light)
+        var config = UIButton.Configuration.plain()
+        config.baseForegroundColor = .authenticatorAccent
+        config.image = UIImage(systemName: "slider.horizontal.3",
+                               withConfiguration: UIImage.SymbolConfiguration(textStyle: .subheadline))
+        config.imagePadding = 6
+        config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
+            var attributes = incoming
+            attributes.font = UIFont.rounded(.subheadline, weight: .semibold)
+            return attributes
+        }
+        configuration = config
 
         addTarget(self, action: #selector(ButtonHeaderView.buttonWasPressed), for: .touchUpInside)
     }
@@ -72,7 +80,7 @@ class ButtonHeaderView<Action>: UIButton {
     }
 
     func update(with viewModel: ButtonHeaderViewModel<Action>) {
-        setTitle(viewModel.title, for: .normal)
+        configuration?.title = viewModel.title
         buttonAction = viewModel.action
     }
 

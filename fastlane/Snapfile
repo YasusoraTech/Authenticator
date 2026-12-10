@@ -1,6 +1,6 @@
 # Configuration for Snapshot (https://fastlane.tools/snapshot)
 
-workspace "Authenticator.xcworkspace"
+project "Authenticator.xcodeproj"
 scheme "Authenticator Demo"
 
 devices([

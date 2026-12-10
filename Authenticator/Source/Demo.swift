@@ -36,11 +36,21 @@ extension CommandLine {
         return false
 #endif
     }
+
+    /// Shows the app in dark mode for the App Store screenshot test. Debug builds only.
+    static var isScreenshotDark: Bool {
+#if DEBUG
+        return isDemo && arguments.contains("-screenshotDark")
+#else
+        return false
+#endif
+    }
 }
 
-struct DemoTokenStore: TokenStore {
+final class DemoTokenStore: TokenStore {
+    private(set) var library = TokenLibrary()
 #if DEBUG
-    let persistentTokens = demoTokens.map(PersistentToken.init(demoToken:))
+    private(set) var persistentTokens = demoTokens.map(PersistentToken.init(demoToken:))
 #else
     let persistentTokens: [PersistentToken] = []
 #endif
@@ -71,18 +81,64 @@ struct DemoTokenStore: TokenStore {
         ),
     ]
 
-    private struct Error: Swift.Error {}
-
-    func addToken(_ token: Token) throws {
-        throw Error()
+    init() {
+#if DEBUG
+        let personal = TokenTag(id: UUID(), name: "Personal", color: "indigo")
+        let studio = TokenTag(id: UUID(), name: "Studio", color: "orange")
+        let old = TokenTag(id: UUID(), name: "Old", color: "slate")
+        library.tags = [personal, studio, old]
+        for (token, tags) in zip(persistentTokens, [
+            [personal.id], [personal.id, studio.id], [studio.id], [old.id], [personal.id]
+        ]) {
+            library.setTags(Set(tags), for: token.identifier)
+        }
+        try? library.saveFilter(name: "Current", expression: "!Old", id: nil)
+        try? library.saveFilter(name: "Shared accounts", expression: "Personal & Studio", id: nil)
+#endif
     }
 
-    func saveToken(_ token: Token, toPersistentToken persistentToken: PersistentToken) throws {
+    private struct Error: LocalizedError {
+        var errorDescription: String? { "The demo doesn’t save changes." }
+    }
+
+    func addToken(_ token: Token, tags: TokenTagDraft) throws {
+#if DEBUG
+        let persistentToken = PersistentToken(demoToken: token)
+        var updated = library
+        let tagIDs = try updated.resolveTags(tags)
+        updated.setTags(tagIDs, for: persistentToken.identifier)
+        persistentTokens.append(persistentToken)
+        library = updated
+#else
         throw Error()
+#endif
+    }
+
+    func saveToken(_ token: Token, toPersistentToken persistentToken: PersistentToken, tags: TokenTagDraft?) throws {
+#if DEBUG
+        guard let index = persistentTokens.firstIndex(where: { $0.identifier == persistentToken.identifier }) else { throw Error() }
+        var updated = library
+        if let tags {
+            let tagIDs = try updated.resolveTags(tags)
+            updated.setTags(tagIDs, for: persistentToken.identifier)
+        }
+        persistentTokens[index] = PersistentToken(token: token, identifier: persistentToken.identifier)
+        library = updated
+#else
+        throw Error()
+#endif
     }
 
     func updatePersistentToken(_ persistentToken: PersistentToken) throws {
+#if DEBUG
+        guard let index = persistentTokens.firstIndex(where: { $0.identifier == persistentToken.identifier }) else {
+            throw Error()
+        }
+        let current = persistentTokens[index]
+        persistentTokens[index] = PersistentToken(token: current.token.updatedToken(), identifier: current.identifier)
+#else
         throw Error()
+#endif
     }
 
     func moveTokenFromIndex(_ origin: Int, toIndex destination: Int) throws {
@@ -90,6 +146,14 @@ struct DemoTokenStore: TokenStore {
     }
 
     func deletePersistentToken(_ persistentToken: PersistentToken) throws {
+        throw Error()
+    }
+
+    func saveLibrary(_ library: TokenLibrary) {
+        self.library = library
+    }
+
+    func restore(_ backup: TokenBackup) throws -> RestoreSummary {
         throw Error()
     }
 }
@@ -119,10 +183,10 @@ private extension PersistentToken {
 extension TokenEntryForm {
     static let demoForm: TokenEntryForm = {
         // Construct a pre-filled demo form.
-        var form = TokenEntryForm()
+        var form = TokenEntryForm(scannedToken: nil)
         _ = form.update(with: .issuer("Google"))
         _ = form.update(with: .name("john.appleseed@gmail.com"))
-        _ = form.update(with: .secret("JBSWY3DPEHPK6PX9"))
+        _ = form.update(with: .secret("JBSWY3DPEHPK3PXP"))
         if UIScreen.main.bounds.height > 550 {
             // Expand the advanced options for iPhone 5 and later, but not for the earlier 3.5-inch screens.
             _ = form.update(with: .showAdvancedOptions)

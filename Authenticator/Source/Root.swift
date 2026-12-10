@@ -29,7 +29,8 @@ import OneTimePassword
 struct Root: Component {
     private var tokenList: TokenList
     private var modal: Modal
-    private let deviceCanScan: Bool
+    /// Evaluated only when adding a token, so the camera check stays off the launch path.
+    private let deviceCanScan: () -> Bool
 
     // swiftlint:disable:next strict_fileprivate
     fileprivate enum Modal {
@@ -39,23 +40,23 @@ struct Root: Component {
         case editForm(TokenEditForm)
         case menu(Menu)
 
-        func viewModel(digitGroupSize: Int) -> RootViewModel.ModalViewModel {
+        func viewModel(digitGroupSize: Int, tags: [TokenTag]) -> RootViewModel.ModalViewModel {
             switch self {
             case .none:
                 return .none
             case .scanner(let scanner):
                 return .scanner(scanner.viewModel)
             case .entryForm(let form):
-                return .entryForm(form.viewModel)
+                return .entryForm(form.viewModel(availableTags: tags))
             case .editForm(let form):
-                return .editForm(form.viewModel)
+                return .editForm(form.viewModel(availableTags: tags))
             case let .menu(menu):
                 return .menu(menu.viewModel(digitGroupSize: digitGroupSize))
             }
         }
     }
 
-    init(deviceCanScan: Bool) {
+    init(deviceCanScan: @autoclosure @escaping () -> Bool) {
         tokenList = TokenList()
         modal = .none
         self.deviceCanScan = deviceCanScan
@@ -67,15 +68,19 @@ struct Root: Component {
 extension Root {
     typealias ViewModel = RootViewModel
 
-    func viewModel(with persistentTokens: [PersistentToken], at displayTime: DisplayTime, digitGroupSize: Int) -> (viewModel: ViewModel, nextRefreshTime: Date) {
+    // swiftlint:disable:next function_parameter_count
+    func viewModel(with persistentTokens: [PersistentToken], at displayTime: DisplayTime, digitGroupSize: Int,
+                   canReorder: Bool, library: TokenLibrary, showTags: Bool) -> (viewModel: ViewModel, nextRefreshTime: Date) {
         let (tokenListViewModel, nextRefreshTime) = tokenList.viewModel(
             with: persistentTokens,
             at: displayTime,
-            digitGroupSize: digitGroupSize
+            digitGroupSize: digitGroupSize,
+            canReorder: canReorder,
+            library: showTags ? library : nil
         )
         let viewModel = ViewModel(
             tokenList: tokenListViewModel,
-            modal: modal.viewModel(digitGroupSize: digitGroupSize)
+            modal: modal.viewModel(digitGroupSize: digitGroupSize, tags: library.tags)
         )
         return (viewModel: viewModel, nextRefreshTime: nextRefreshTime)
     }
@@ -106,11 +111,12 @@ extension Root {
     }
 
     enum Effect {
-        case addToken(Token,
+        case addToken(Token, TokenTagDraft,
             success: Event,
             failure: (Error) -> Event)
 
-        case saveToken(Token, PersistentToken,
+        // swiftlint:disable:next enum_case_associated_values_count
+        case saveToken(Token, PersistentToken, TokenTagDraft,
             success: Event,
             failure: (Error) -> Event)
 
@@ -125,18 +131,23 @@ extension Root {
 
         case showErrorMessage(String)
         case showSuccessMessage(String)
+        case passwordCopied
         case showApplicationSettings
         case openURL(URL)
         case setDigitGroupSize(Int)
     }
 
     mutating func update(with action: Action) throws -> Effect? {
+        try update(with: action, library: TokenLibrary())
+    }
+
+    mutating func update(with action: Action, library: TokenLibrary) throws -> Effect? {
         do {
             switch action {
             case .tokenListAction(let action):
                 let effect = tokenList.update(with: action)
                 return effect.flatMap { effect in
-                    handleTokenListEffect(effect)
+                    handleTokenListEffect(effect, library: library)
                 }
 
             case .tokenEntryFormAction(let action):
@@ -164,7 +175,7 @@ extension Root {
                 }
 
             case .addTokenFromURL(let token):
-                return .addToken(token,
+                return .addToken(token, TokenTagDraft(),
                                  success: Event.addTokenFromURLSucceeded,
                                  failure: Event.addTokenFailed)
             }
@@ -196,18 +207,18 @@ extension Root {
         }
     }
 
-    private mutating func handleTokenListEffect(_ effect: TokenList.Effect) -> Effect? {
+    private mutating func handleTokenListEffect(_ effect: TokenList.Effect, library: TokenLibrary) -> Effect? {
         switch effect {
         case .beginTokenEntry:
-            if deviceCanScan {
+            if deviceCanScan() {
                 modal = .scanner(TokenScanner())
             } else {
-                modal = .entryForm(TokenEntryForm())
+                modal = .entryForm(TokenEntryForm(scannedToken: nil))
             }
             return nil
 
         case .beginTokenEdit(let persistentToken):
-            let form = TokenEditForm(persistentToken: persistentToken)
+            let form = TokenEditForm(persistentToken: persistentToken, tagIDs: library.tagIDs(for: persistentToken.identifier))
             modal = .editForm(form)
             return nil
 
@@ -229,13 +240,12 @@ extension Root {
         case .showSuccessMessage(let message):
             return .showSuccessMessage(message)
 
+        case .passwordCopied:
+            return .passwordCopied
+
         case .showBackupInfo:
-            do {
-                modal = .menu(Menu(info: try Info.backupInfo()))
-                return nil
-            } catch {
-                return .showErrorMessage("Failed to load backup info.")
-            }
+            modal = .menu(Menu(info: Info.backupInfo()))
+            return nil
 
         case .showInfo:
             modal = .menu(Menu())
@@ -249,8 +259,8 @@ extension Root {
             modal = .none
             return nil
 
-        case .saveNewToken(let token):
-            return .addToken(token,
+        case let .saveNewToken(token, tags):
+            return .addToken(token, tags,
                              success: Event.tokenFormSucceeded,
                              failure: Event.addTokenFailed)
 
@@ -265,8 +275,8 @@ extension Root {
             modal = .none
             return nil
 
-        case let .saveChanges(token, persistentToken):
-            return .saveToken(token, persistentToken,
+        case let .saveChanges(token, persistentToken, tags):
+            return .saveToken(token, persistentToken, tags,
                               success: Event.tokenFormSucceeded,
                               failure: Event.saveTokenFailed)
 
@@ -288,16 +298,15 @@ extension Root {
                 return nil
             }
 
-            modal = .entryForm(TokenEntryForm())
+            modal = .entryForm(TokenEntryForm(scannedToken: nil))
             return nil
 
         case .showApplicationSettings:
             return .showApplicationSettings
 
         case .saveNewToken(let token):
-            return .addToken(token,
-                             success: Event.tokenFormSucceeded,
-                             failure: Event.addTokenFailed)
+            modal = .entryForm(TokenEntryForm(scannedToken: token))
+            return nil
 
         case .showErrorMessage(let message):
             return .showErrorMessage(message)

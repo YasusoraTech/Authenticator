@@ -37,6 +37,13 @@ class MockTableView: UITableView {
     }
 
     var changes: [ChangeType] = []
+    /// Full reloads are counted apart from `changes`, since UIKit can also reload a table on its own.
+    var reloadDataCount = 0
+
+    override func reloadData() {
+        super.reloadData()
+        reloadDataCount += 1
+    }
 
     override func beginUpdates() {
         super.beginUpdates()

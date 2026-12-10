@@ -32,10 +32,6 @@ struct BarButtonViewModel<Action> {
     let style: BarButtonStyle
     let action: Action
     let enabled: Bool
-
-    init(style: BarButtonStyle, action: Action, enabled: Bool = true) {
-        self.style = style
-        self.action = action
-        self.enabled = enabled
-    }
+    /// The confirm button's label, such as "Add" or "Save". Defaults to "Done".
+    let title: String?
 }

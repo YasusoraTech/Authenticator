@@ -45,6 +45,7 @@ class SegmentedControlRowCell<Action>: UITableViewCell {
 
     private let segmentedControl = UISegmentedControl()
     private var actions: [Action] = []
+    private var segmentTitles: [String] = []
 
     // MARK: - Init
 
@@ -65,8 +66,8 @@ class SegmentedControlRowCell<Action>: UITableViewCell {
         let action = #selector(SegmentedControlRowCell.segmentedControlValueChanged)
         segmentedControl.addTarget(self, action: action, for: .valueChanged)
 
-        segmentedControl.setTitleTextAttributes([.foregroundColor: UIColor.otpForegroundColor], for: .normal)
-        segmentedControl.setTitleTextAttributes([.foregroundColor: UIColor.otpBackgroundColor], for: .selected)
+        segmentedControl.selectedSegmentTintColor = .authenticatorAccent
+        segmentedControl.setTitleTextAttributes([.foregroundColor: UIColor.onAccent], for: .selected)
     }
 
     override func layoutSubviews() {
@@ -80,17 +81,22 @@ class SegmentedControlRowCell<Action>: UITableViewCell {
     // MARK: - View Model
 
     func update(with viewModel: SegmentedControlRowViewModel<Action>) {
-        // Remove any old segments
-        segmentedControl.removeAllSegments()
-        // Add new segments
-        for i in viewModel.segments.indices {
-            let segment = viewModel.segments[i]
-            segmentedControl.insertSegment(withTitle: segment.title, at: i, animated: false)
+        // The form updates on every keystroke and tap, so only rebuild the segments when they actually change.
+        // Rebuilding also cancels the control's selection animation, which makes taps feel laggy.
+        let titles = viewModel.segments.map { $0.title }
+        if titles != segmentTitles {
+            segmentedControl.removeAllSegments()
+            for (index, title) in titles.enumerated() {
+                segmentedControl.insertSegment(withTitle: title, at: index, animated: false)
+            }
+            segmentTitles = titles
         }
         // Store the action associated with each segment
         actions = viewModel.segments.map({ $0.action })
-        // Select the initial segment
-        segmentedControl.selectedSegmentIndex = viewModel.selectedSegmentIndex ?? UISegmentedControl.noSegment
+        let selectedIndex = viewModel.selectedSegmentIndex ?? UISegmentedControl.noSegment
+        if segmentedControl.selectedSegmentIndex != selectedIndex {
+            segmentedControl.selectedSegmentIndex = selectedIndex
+        }
     }
 
     static func heightForRow(with viewModel: SegmentedControlRowViewModel<Action>) -> CGFloat {
@@ -101,6 +107,9 @@ class SegmentedControlRowCell<Action>: UITableViewCell {
 
     @objc
     func segmentedControlValueChanged() {
+        guard actions.indices.contains(segmentedControl.selectedSegmentIndex) else {
+            return
+        }
         let action = actions[segmentedControl.selectedSegmentIndex]
         dispatchAction?(action)
     }

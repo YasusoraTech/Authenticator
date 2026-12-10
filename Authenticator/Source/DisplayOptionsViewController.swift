@@ -34,7 +34,7 @@ final class DisplayOptionsViewController: UITableViewController {
     init(viewModel: DisplayOptions.ViewModel, dispatchAction: @escaping (DisplayOptions.Effect) -> Void) {
         self.viewModel = viewModel
         self.dispatchAction = dispatchAction
-        super.init(nibName: nil, bundle: nil)
+        super.init(style: .insetGrouped)
     }
 
     @available(*, unavailable)
@@ -47,8 +47,8 @@ final class DisplayOptionsViewController: UITableViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        view.backgroundColor = .otpBackgroundColor
-        view.tintColor = .otpForegroundColor
+        view.backgroundColor = .canvas
+        view.tintColor = .authenticatorAccent
         tableView.separatorStyle = .none
         tableView.rowHeight = UITableView.automaticDimension
         tableView.estimatedRowHeight = 44.0
@@ -57,7 +57,7 @@ final class DisplayOptionsViewController: UITableViewController {
         title = "Display Options"
 
         let action = #selector(DisplayOptionsViewController.rightBarButtonAction)
-        navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .done, target: self, action: action)
+        navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .close, target: self, action: action)
     }
 
     // MARK: - Target Actions
@@ -97,10 +97,10 @@ final class DisplayOptionsViewController: UITableViewController {
         // An apparent rendering error can occur when the table view is scrolled programmatically, causing a cell
         // scrolled off of the screen to appear with a black background when scrolled back onto the screen. Setting the
         // background color of the cell to the table view's background color, instead of to `.clear`, fixes the issue.
-        cell.backgroundColor = .otpBackgroundColor
+        cell.backgroundColor = .card
         cell.selectionStyle = .none
 
-        cell.textLabel?.textColor = .otpForegroundColor
+        cell.textLabel?.textColor = .label
     }
 }
 
@@ -164,22 +164,23 @@ class DigitGroupingRowCell<Action>: UITableViewCell {
     }
 
     private func configureCell() {
-        backgroundColor = .otpBackgroundColor
+        backgroundColor = .card
 
-        titleLabel.textColor = .otpForegroundColor
-        titleLabel.font = UIFont.systemFont(ofSize: 17, weight: .light)
+        titleLabel.textColor = .label
+        titleLabel.font = .rounded(.body, weight: .medium)
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(titleLabel)
 
         accessibilityHint = "The digits of a password can be shown in different sized groups."
 
-        let font = UIFont.systemFont(ofSize: 40, weight: .light)
+        let font = UIFont.monospacedSystemFont(ofSize: 20, weight: .semibold)
+        segmentedControl.selectedSegmentTintColor = .authenticatorAccent
         segmentedControl.setTitleTextAttributes([
-            .foregroundColor: UIColor.otpForegroundColor,
+            .foregroundColor: UIColor.label,
             .font: font,
         ], for: .normal)
         segmentedControl.setTitleTextAttributes([
-            .foregroundColor: UIColor.otpBackgroundColor,
+            .foregroundColor: UIColor.onAccent,
             .font: font,
         ], for: .selected)
         segmentedControl.setContentPositionAdjustment(UIOffset(horizontal: 0, vertical: -3),

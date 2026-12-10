@@ -25,92 +25,48 @@
 
 import UIKit
 
-private let otpTitleTextAttributes: [NSAttributedString.Key: Any] = [
-    .foregroundColor: UIColor.otpBarForegroundColor,
-    .font: UIFont.otpBarTitleFont,
-]
-
-let otpBarButtonTextAttributes: [NSAttributedString.Key: Any] = [
-    .foregroundColor: UIColor.otpBarForegroundColor,
-    .font: UIFont.otpBarButtonFont,
-]
-
-extension UINavigationBarAppearance {
-    static let appDefault: UINavigationBarAppearance = {
-        let appearance = UINavigationBarAppearance()
-
-        appearance.configureWithOpaqueBackground()
-        appearance.backgroundColor = .otpBarBackgroundColor
-
-        appearance.titleTextAttributes = otpTitleTextAttributes
-        appearance.largeTitleTextAttributes = otpTitleTextAttributes
-
-        appearance.buttonAppearance.normal.titleTextAttributes = otpBarButtonTextAttributes
-        appearance.backButtonAppearance.normal.titleTextAttributes = otpBarButtonTextAttributes
-        appearance.doneButtonAppearance.normal.titleTextAttributes = otpBarButtonTextAttributes
-
-        return appearance
-    }()
-}
-
-extension UIToolbarAppearance {
-    static let appDefault: UIToolbarAppearance = {
-        let appearance = UIToolbarAppearance()
-
-        appearance.configureWithOpaqueBackground()
-        appearance.backgroundColor = .otpBarBackgroundColor
-
-        appearance.buttonAppearance.normal.titleTextAttributes = otpBarButtonTextAttributes
-
-        return appearance
-    }()
-}
-
-extension UINavigationBar {
-    func applyAppStyle() {
-        standardAppearance = .appDefault
-        compactAppearance = .appDefault
-        scrollEdgeAppearance = .appDefault
-        if #available(iOS 15, *) {
-            compactScrollEdgeAppearance = .appDefault
-        }
+class AuthenticatorNavigationController: UINavigationController {
+    // Every pushed screen shows the same arrow-only Back button, whatever the previous screen is called.
+    override func pushViewController(_ viewController: UIViewController, animated: Bool) {
+        topViewController?.navigationItem.backButtonDisplayMode = .minimal
+        super.pushViewController(viewController, animated: animated)
     }
-}
 
-extension UIToolbar {
-    func applyAppStyle() {
-        standardAppearance = .appDefault
-        compactAppearance = .appDefault
-        if #available(iOS 15, *) {
-            scrollEdgeAppearance = .appDefault
-            compactScrollEdgeAppearance = .appDefault
-        }
+    override func setViewControllers(_ viewControllers: [UIViewController], animated: Bool) {
+        viewControllers.forEach { $0.navigationItem.backButtonDisplayMode = .minimal }
+        super.setViewControllers(viewControllers, animated: animated)
     }
-}
 
-class OpaqueNavigationController: UINavigationController {
     override func viewDidLoad() {
         super.viewDidLoad()
+        navigationBar.tintColor = .authenticatorAccent
+        view.backgroundColor = .canvas
 
-        navigationBar.barStyle = .black
-        navigationBar.isTranslucent = false
-        navigationBar.barTintColor = UIColor.otpBarBackgroundColor
-        navigationBar.tintColor = UIColor.otpBarForegroundColor
-        navigationBar.titleTextAttributes = otpTitleTextAttributes
-        navigationBar.applyAppStyle()
+        let title: [NSAttributedString.Key: Any] = [.font: UIFont.rounded(.headline, weight: .semibold)]
+        let largeTitle: [NSAttributedString.Key: Any] = [.font: UIFont.rounded(.largeTitle, weight: .bold)]
 
-        toolbar.isTranslucent = false
-        toolbar.barTintColor = UIColor.otpBarBackgroundColor
-        toolbar.tintColor = UIColor.otpBarForegroundColor
-        toolbar.applyAppStyle()
-    }
+        let scrolled = UINavigationBarAppearance()
+        scrolled.configureWithDefaultBackground()
+        scrolled.titleTextAttributes = title
+        scrolled.largeTitleTextAttributes = largeTitle
+        let edge = UINavigationBarAppearance()
+        edge.configureWithTransparentBackground()
+        edge.titleTextAttributes = title
+        edge.largeTitleTextAttributes = largeTitle
+        navigationBar.standardAppearance = scrolled
+        navigationBar.compactAppearance = scrolled
+        navigationBar.scrollEdgeAppearance = edge
+        navigationBar.compactScrollEdgeAppearance = edge
 
-    override var preferredStatusBarStyle: UIStatusBarStyle {
-        return .lightContent
+        let toolbarAppearance = UIToolbarAppearance()
+        toolbarAppearance.configureWithTransparentBackground()
+        toolbar.standardAppearance = toolbarAppearance
+        toolbar.scrollEdgeAppearance = toolbarAppearance
+        toolbar.compactAppearance = toolbarAppearance
     }
 }
 
-class RootViewController: OpaqueNavigationController {
+class RootViewController: AuthenticatorNavigationController {
     private var currentViewModel: Root.ViewModel
 
     private var tokenListViewController: TokenListViewController
@@ -118,12 +74,14 @@ class RootViewController: OpaqueNavigationController {
 
     private let dispatchAction: (Root.Action) -> Void
 
-    init(viewModel: Root.ViewModel, dispatchAction: @escaping (Root.Action) -> Void) {
+    init(viewModel: Root.ViewModel, dispatchAction: @escaping (Root.Action) -> Void,
+         dispatchLibraryAction: @escaping (TokenLibraryAction) -> Void) {
         self.currentViewModel = viewModel
         self.dispatchAction = dispatchAction
         tokenListViewController = TokenListViewController(
             viewModel: viewModel.tokenList,
-            dispatchAction: compose(Root.Action.tokenListAction, dispatchAction)
+            dispatchAction: compose(Root.Action.tokenListAction, dispatchAction),
+            dispatchLibraryAction: dispatchLibraryAction
         )
 
         super.init(nibName: nil, bundle: nil)
@@ -135,10 +93,15 @@ class RootViewController: OpaqueNavigationController {
         fatalError("init(coder:) has not been implemented")
     }
 
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        navigationBar.prefersLargeTitles = true
+    }
+
     private func presentViewControllers(_ viewControllersToPresent: [UIViewController]) {
         // If there is currently no modal, create one.
         guard let navController = modalNavController else {
-            let navController = OpaqueNavigationController()
+            let navController = AuthenticatorNavigationController()
             navController.modalPresentationStyle = .fullScreen
             navController.delegate = self
             navController.setViewControllers(viewControllersToPresent, animated: false)
@@ -155,10 +118,11 @@ class RootViewController: OpaqueNavigationController {
     }
 
     private func dismissViewController() {
-        if modalNavController != nil {
-            modalNavController = nil
-            dismiss(animated: true)
+        guard let modal = modalNavController else {
+            return
         }
+        modalNavController = nil
+        modal.dismiss(animated: true)
     }
 }
 
@@ -192,6 +156,10 @@ private func reify<ViewController: ModelBasedViewController>(_ existingViewContr
 }
 
 extension RootViewController {
+    func updateLibrary(_ library: TokenLibrary, selection: TokenSelection, digitGroupSize: Int, appLock: AppLockSetting?) {
+        tokenListViewController.updateLibrary(library, selection: selection, digitGroupSize: digitGroupSize, appLock: appLock)
+    }
+
     func update(with viewModel: Root.ViewModel) {
         tokenListViewController.update(with: viewModel.tokenList)
 
@@ -242,12 +210,16 @@ extension RootViewController {
     }
 
     private func presentViewModel<ViewController: ModelBasedViewController>(_ viewModel: ViewController.ViewModel, using _: ViewController.Type, actionTransform: @escaping ((ViewController.Action) -> Root.Action)) {
+        let tagPickerIsOpen = modalNavController?.topViewController is TokenTagPicker
+        let existing = tagPickerIsOpen ? modalNavController?.viewControllers.first : modalNavController?.topViewController
         let viewController: ViewController = reify(
-            modalNavController?.topViewController,
+            existing,
             viewModel: viewModel,
             dispatchAction: compose(actionTransform, dispatchAction)
         )
-        presentViewControllers([viewController])
+        if !tagPickerIsOpen || existing !== viewController {
+            presentViewControllers([viewController])
+        }
     }
 
     // swiftlint:disable:next function_parameter_count

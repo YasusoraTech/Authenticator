@@ -40,14 +40,14 @@ class TokenListViewControllerTest: XCTestCase {
     }()
 
     func emptyListViewModel() -> TokenList.ViewModel {
-        return tokenList.viewModel(with: [], at: displayTime, digitGroupSize: defaultDigitGroupSize).viewModel
+        return tokenList.viewModel(with: [], at: displayTime, digitGroupSize: defaultDigitGroupSize, canReorder: true, library: nil).viewModel
     }
 
     // Test that inserting a new token will produce the expected changes to the table view.
     func testTokenListInsertsNewToken() {
         // Set up a view controller with a mock table view.
         let initialViewModel = emptyListViewModel()
-        let controller = TokenListViewController(viewModel: initialViewModel, dispatchAction: { _ in })
+        let controller = TokenListViewController(viewModel: initialViewModel, dispatchAction: { _ in }, dispatchLibraryAction: { _ in })
         let tableView = MockTableView()
         controller.tableView = tableView
 
@@ -57,7 +57,7 @@ class TokenListViewControllerTest: XCTestCase {
         ])
         let (updatedViewModel, _) = tokenList.viewModel(with: persistentTokens,
                                                         at: displayTime,
-                                                        digitGroupSize: defaultDigitGroupSize)
+                                                        digitGroupSize: defaultDigitGroupSize, canReorder: true, library: nil)
         controller.update(with: updatedViewModel)
 
         // Check the table view.
@@ -76,8 +76,8 @@ class TokenListViewControllerTest: XCTestCase {
         let initialPersistentToken = mockPersistentToken(name: "account@example.com", issuer: "Issuer")
         let (initialTokenListViewModel, _) = tokenList.viewModel(with: [initialPersistentToken],
                                                                  at: displayTime,
-                                                                 digitGroupSize: defaultDigitGroupSize)
-        let controller = TokenListViewController(viewModel: initialTokenListViewModel, dispatchAction: { _ in })
+                                                                 digitGroupSize: defaultDigitGroupSize, canReorder: true, library: nil)
+        let controller = TokenListViewController(viewModel: initialTokenListViewModel, dispatchAction: { _ in }, dispatchLibraryAction: { _ in })
         let tableView = MockTableView()
         controller.tableView = tableView
 
@@ -88,7 +88,7 @@ class TokenListViewControllerTest: XCTestCase {
         let updatedPersistentToken = initialPersistentToken.updated(with: mockToken(name: "name", issuer: "issuer"))
         let (updatedTokenListViewModel, _) = tokenList.viewModel(with: [updatedPersistentToken],
                                                                  at: displayTime,
-                                                                 digitGroupSize: defaultDigitGroupSize)
+                                                                 digitGroupSize: defaultDigitGroupSize, canReorder: true, library: nil)
         controller.update(with: updatedTokenListViewModel)
 
         // Check the changes to the table view.
@@ -100,8 +100,38 @@ class TokenListViewControllerTest: XCTestCase {
         XCTAssertEqual(tableView.numberOfSections, 1)
         XCTAssertEqual(tableView.numberOfRows(inSection: 0), 1)
         let indexPath = IndexPath(row: 0, section: 0)
-        let expectedText = updatedPersistentToken.token.issuer + " " + updatedPersistentToken.token.name
-        XCTAssert(cellAt: indexPath, in: tableView, containsText: expectedText)
+        XCTAssert(cellAt: indexPath, in: tableView, containsText: updatedPersistentToken.token.issuer)
+        XCTAssert(cellAt: indexPath, in: tableView, containsText: updatedPersistentToken.token.name)
+    }
+
+    // Test that, while searching, a code change updates the visible results in place instead of reloading the table.
+    func testSearchResultsUpdateInPlaceWhenOnlyCodesChange() {
+        var searchList = TokenList()
+        _ = searchList.update(with: .filter("Service"))
+        let persistentTokens = mockPersistentTokens([
+            ("Service", "first@example.com"),
+            ("Service", "second@example.com"),
+        ])
+        let initialViewModel = searchList.viewModel(with: persistentTokens, at: displayTime,
+                                                    digitGroupSize: defaultDigitGroupSize, canReorder: true, library: nil).viewModel
+        let controller = TokenListViewController(viewModel: initialViewModel, dispatchAction: { _ in }, dispatchLibraryAction: { _ in })
+        let tableView = MockTableView()
+        controller.tableView = tableView
+        testWindow.rootViewController = controller
+
+        let reloadsBefore = tableView.reloadDataCount
+        let nextPeriod = DisplayTime(date: displayTime.date.addingTimeInterval(30))
+        controller.update(with: searchList.viewModel(with: persistentTokens, at: nextPeriod,
+                                                     digitGroupSize: defaultDigitGroupSize, canReorder: true, library: nil).viewModel)
+        XCTAssertEqual(tableView.reloadDataCount, reloadsBefore)
+        XCTAssertEqual(tableView.changes, [])
+
+        // Different results are shown with a single reload.
+        _ = searchList.update(with: .filter("first"))
+        controller.update(with: searchList.viewModel(with: persistentTokens, at: nextPeriod,
+                                                     digitGroupSize: defaultDigitGroupSize, canReorder: true, library: nil).viewModel)
+        XCTAssertEqual(tableView.reloadDataCount, reloadsBefore + 1)
+        XCTAssertEqual(tableView.numberOfRows(inSection: 0), 1)
     }
 
     // Test that the view controller will display the expected number of rows and sections for a given view model.
@@ -112,8 +142,8 @@ class TokenListViewControllerTest: XCTestCase {
         ])
         let (viewModel, _) = tokenList.viewModel(with: persistentTokens,
                                                  at: displayTime,
-                                                 digitGroupSize: defaultDigitGroupSize)
-        let controller = TokenListViewController(viewModel: viewModel, dispatchAction: { _ in })
+                                                 digitGroupSize: defaultDigitGroupSize, canReorder: true, library: nil)
+        let controller = TokenListViewController(viewModel: viewModel, dispatchAction: { _ in }, dispatchLibraryAction: { _ in })
         addToTestViewHierarchy(controller)
 
         // Check that the table view contains the expected cells.
@@ -122,15 +152,22 @@ class TokenListViewControllerTest: XCTestCase {
         let visibleCells = controller.tableView.visibleCells
         XCTAssertEqual(visibleCells.count, 2)
         for (rowModel, cell) in zip(viewModel.rowModels, visibleCells) {
-            let expectedText = rowModel.issuer + " " + rowModel.name
-            XCTAssert(cell, containsText: expectedText)
+            XCTAssert(cell, containsText: rowModel.issuer)
+            XCTAssert(cell, containsText: rowModel.name)
         }
     }
 }
 
 func XCTAssert(_ cell: UITableViewCell, containsText expectedText: String,
                file: StaticString = #file, line: UInt = #line) {
-    let textInCellLabels = cell.contentView.subviews.compactMap({ ($0 as? UILabel)?.text })
+    func labels(in view: UIView) -> [String] {
+        if let text = (view as? UILabel)?.text {
+            return [text]
+        }
+        return view.subviews.flatMap(labels(in:))
+    }
+
+    let textInCellLabels = labels(in: cell.contentView)
     XCTAssert(textInCellLabels.contains(expectedText), "Expected \(textInCellLabels) to contain \"\(expectedText)\"",
               file: file, line: line)
 }

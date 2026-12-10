@@ -2,7 +2,6 @@
 
 excluded:
   - .bundle
-  - Carthage
   - fastlane
 
 opt_in_rules:
@@ -19,6 +18,7 @@ disabled_rules:
   - discouraged_none_name # TODO: re-enable this rule
   - discouraged_optional_collection
   - explicit_acl
+  - explicit_enum_raw_value # Conflicts with redundant_string_enum_value for String enums
   - explicit_self
   - explicit_top_level_acl
   - explicit_type_interface
@@ -87,7 +87,7 @@ file_header:
     \/\/  (.+).swift
     \/\/  Authenticator
     \/\/
-    \/\/  Copyright \(c\) (\d{4}|\d{4}-\d{4}) Authenticator authors
+    \/\/  Copyright \(c\) (\d{4}|\d{4}-\d{4}) (Authenticator authors|Yasusora Technologies AB)
     \/\/
     \/\/  Permission is hereby granted, free of charge, to any person obtaining a copy
     \/\/  of this software and associated documentation files \(the "Software"\), to deal

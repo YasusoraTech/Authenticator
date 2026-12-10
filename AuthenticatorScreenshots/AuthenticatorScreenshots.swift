@@ -31,12 +31,17 @@ class AuthenticatorScreenshots: XCTestCase {
         super.setUp()
         continueAfterFailure = false
 
+        demoApp().launch()
+    }
+
+    /// The app in demo mode, with the demo QR code image in the scanner.
+    private func demoApp() -> XCUIApplication {
         let app = XCUIApplication()
         setupSnapshot(app)
         if let demoScannerImagePath = UserDefaults.standard.string(forKey: "demo-scanner-image") {
             app.launchArguments += ["-demo-scanner-image", demoScannerImagePath]
         }
-        app.launch()
+        return app
     }
 
     func testScreenshots() {
@@ -47,17 +52,222 @@ class AuthenticatorScreenshots: XCTestCase {
         // Take a screenshot of the token list.
         snapshot("0-TokenList")
 
-        // Tap the "+" button.
-        app.toolbars.buttons["Add"].tap()
+        // Open the add-token scanner.
+        app.buttons["Add token"].tap()
         // Wait for the HUD to fade.
         sleep(1)
         // Take a screenshot of the token scanner.
         snapshot("1-ScanToken")
 
-        app.navigationBars.buttons["Manual token entry"].tap()
+        app.buttons["Manual token entry"].tap()
         // Wait for the scroll bars to fade.
         sleep(1)
         // Take a screenshot of the token entry form.
         snapshot("2-AddToken")
+    }
+
+    /// App Store screenshots for the App Store Connect tool: full resolution, real status bar, saved into the
+    /// project's AppStore/screenshots/en-US as `<n>-<screen>-<pixel width>.png`. Runs only from the
+    /// "Authenticator App Store Screenshots" scheme, which sets APPSTORE_SCREENSHOTS, so ordinary test runs
+    /// don't rewrite the images. Run it on the iPhone 18 Pro and iPhone 18 Pro Max simulators.
+    func testAppStoreScreenshots() throws {
+        guard ProcessInfo.processInfo.environment["APPSTORE_SCREENSHOTS"] != nil else {
+            throw XCTSkip("Run from the \"Authenticator App Store Screenshots\" scheme to save App Store screenshots.")
+        }
+        let app = demoApp()
+        let lightArguments = app.launchArguments
+
+        XCTAssertTrue(app.navigationBars["Accounts"].waitForExistence(timeout: 5))
+        try saveAppStoreScreenshot("1-accounts")
+
+        // Exactly one early screenshot is dark, to show that dark mode is supported.
+        app.launchArguments = lightArguments + ["-screenshotDark"]
+        relaunch(app)
+        selectView("Studio", in: app)
+        XCTAssertTrue(app.navigationBars["Studio"].waitForExistence(timeout: 5))
+        try saveAppStoreScreenshot("2-tag-dark")
+
+        app.launchArguments = lightArguments
+        relaunch(app)
+        app.buttons["Add token"].tap()
+        XCTAssertTrue(app.buttons["Manual token entry"].waitForExistence(timeout: 5))
+        try saveAppStoreScreenshot("3-scan")
+
+        app.buttons["Manual token entry"].tap()
+        app.tables.staticTexts["Tags"].tap()
+        app.tables.staticTexts["Personal"].tap()
+        app.navigationBars["Tags"].buttons["Done"].tap()
+        XCTAssertTrue(app.navigationBars["Add Token"].waitForExistence(timeout: 5))
+        try saveAppStoreScreenshot("4-add")
+
+        relaunch(app)
+        app.navigationBars.buttons["Settings"].tap()
+        XCTAssertTrue(app.tables["settings"].waitForExistence(timeout: 5))
+        try saveAppStoreScreenshot("5-settings")
+    }
+
+    private func relaunch(_ app: XCUIApplication) {
+        app.terminate()
+        app.launch()
+    }
+
+    private func saveAppStoreScreenshot(_ name: String) throws {
+        // Let animations finish and scroll bars fade.
+        sleep(2)
+        let png = XCUIScreen.main.screenshot().pngRepresentation
+        let width = try XCTUnwrap(UIImage(data: png)?.cgImage?.width)
+        let folder = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("AppStore/screenshots/en-US")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try png.write(to: folder.appendingPathComponent("\(name)-\(width).png"))
+    }
+
+    func testSettingsNavigationAndCounterCode() {
+        let app = XCUIApplication()
+        XCTAssertTrue(app.navigationBars["Accounts"].waitForExistence(timeout: 5))
+
+        let counterToken = app.buttons["john@appleseed.com, Tags: Old"]
+        XCTAssertTrue(counterToken.waitForExistence(timeout: 5))
+        let previousCode = counterToken.value as? String
+        XCTAssertNotNil(previousCode)
+        // On shorter screens the card can sit under the floating Add Account bar, which takes the tap.
+        let addBar = app.buttons["Add token"]
+        for _ in 0..<3 where counterToken.frame.maxY > addBar.frame.minY - 8 { app.tables.firstMatch.swipeUp() }
+        app.buttons["Next code"].firstMatch.tap()
+        // The new code appears after the tap is handled, so wait for it rather than reading at once.
+        let changed = NSPredicate { element, _ in (element as? XCUIElement)?.value as? String != previousCode }
+        wait(for: [XCTNSPredicateExpectation(predicate: changed, object: counterToken)], timeout: 5)
+
+        selectView("Studio", in: app)
+        XCTAssertTrue(app.navigationBars["Studio"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["GitHub, johnappleseed, Tags: Personal, Studio"].exists)
+        XCTAssertFalse(counterToken.exists)
+
+        selectView("Shared accounts", in: app)
+        XCTAssertTrue(app.navigationBars["Shared accounts"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Dropbox, Tags: Studio"].exists)
+
+        app.navigationBars.buttons["Settings"].tap()
+        let settings = app.tables["settings"]
+        let export = settings.staticTexts["Save Backup…"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 5))
+        for _ in 0..<3 where !export.isHittable { settings.swipeUp() }
+        export.tap()
+        let prompt = app.alerts["Choose a Passphrase"]
+        XCTAssertTrue(prompt.waitForExistence(timeout: 5))
+        prompt.buttons["Cancel"].tap()
+
+        settings.staticTexts["All Accounts"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Accounts"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Google, john.appleseed@gmail.com, Tags: Personal"].exists)
+        chooseFromMoreMenu("Show Tags on Cards", in: app)
+        XCTAssertTrue(app.buttons["Google, john.appleseed@gmail.com"].waitForExistence(timeout: 5))
+        chooseFromMoreMenu("Show Tags on Cards", in: app)
+
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText("Google")
+        XCTAssertTrue(app.buttons["Google, john.appleseed@gmail.com, Tags: Personal"].waitForExistence(timeout: 5))
+        XCTAssertFalse(counterToken.exists)
+    }
+
+    func testAssignTagsWhenAddingAndEditing() {
+        let app = XCUIApplication()
+        let nav = app.navigationBars
+        app.buttons["Add token"].tap()
+        app.buttons["Manual token entry"].tap()
+        app.tables.staticTexts["Tags"].tap()
+        app.tables.staticTexts["Old"].tap()
+        nav["Tags"].buttons["Done"].tap()
+        XCTAssertTrue(app.tables.cells.containing(.staticText, identifier: "Tags").staticTexts["#Old"].waitForExistence(timeout: 5))
+        nav["Add Token"].buttons["Add"].tap()
+        XCTAssertFalse(app.staticTexts["Failed to add token."].exists)
+        XCTAssertFalse(app.staticTexts["The secret key is invalid."].exists)
+
+        XCTAssertTrue(nav.buttons["Settings"].waitForExistence(timeout: 5))
+        selectView("Old", in: app)
+        let google = app.buttons["Google, john.appleseed@gmail.com, Tags: Old"]
+        XCTAssertTrue(google.waitForExistence(timeout: 5))
+
+        chooseFromMoreMenu("Edit List", in: app)
+        app.buttons["Google, john.appleseed@gmail.com, Tags: Old"].tap()
+        app.tables.staticTexts["Tags"].tap()
+        app.tables.staticTexts["Old"].tap()
+        nav["Tags"].buttons["Done"].tap()
+        XCTAssertTrue(app.tables.staticTexts["Add tags"].waitForExistence(timeout: 5))
+        nav["Edit Token"].buttons["Save"].tap()
+        XCTAssertFalse(app.buttons["Google, john.appleseed@gmail.com"].exists)
+    }
+
+    func testBuildFilterAndChooseDefault() {
+        let app = XCUIApplication()
+        let nav = app.navigationBars
+        nav.buttons["Settings"].tap()
+        let settings = app.tables["settings"]
+        let newFilter = settings.staticTexts["New Filter"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 5))
+        for _ in 0..<3 where !newFilter.isHittable { settings.swipeUp() }
+        newFilter.tap()
+
+        let name = app.textFields["Filter name"]
+        XCTAssertTrue(nav["New Filter"].waitForExistence(timeout: 5))
+        name.tap()
+        if !app.keyboards.firstMatch.waitForExistence(timeout: 2) { name.tap() }
+        name.typeText("Current or studio")
+        app.buttons["Include Tag"].tap()
+        app.collectionViews.buttons["Personal"].tap()
+        app.buttons["Exclude Tag"].tap()
+        app.collectionViews.buttons["Old"].tap()
+        app.buttons["Add Or Group"].tap()
+        app.buttons["Include Tag, group 2"].tap()
+        app.collectionViews.buttons["Studio"].tap()
+        nav["New Filter"].buttons["Save"].tap()
+
+        // Saving returns to Settings, which now lists the filter and its rules.
+        let saved = settings.staticTexts["Current or studio"]
+        XCTAssertTrue(saved.waitForExistence(timeout: 5))
+        XCTAssertTrue(settings.staticTexts["Include Personal · Exclude Old  or  Include Studio"].exists)
+
+        let defaultView = settings.staticTexts["Default View"]
+        for _ in 0..<4 where !defaultView.isHittable { settings.swipeUp() }
+        defaultView.tap()
+        let savedFilter = app.tables.cells.staticTexts["Current or studio"]
+        XCTAssertTrue(savedFilter.waitForExistence(timeout: 5))
+        for _ in 0..<3 where !savedFilter.isHittable { app.tables.firstMatch.swipeUp() }
+        savedFilter.tap()
+
+        let savedDefault = settings.cells.containing(.staticText, identifier: "Default View").firstMatch
+        XCTAssertTrue(settings.waitForExistence(timeout: 5))
+        for _ in 0..<4 where !savedDefault.isHittable { settings.swipeUp() }
+        XCTAssertTrue(savedDefault.staticTexts["Current or studio"].exists)
+
+        // The name also shows as the Default View value, so pick the row by its rules.
+        let filterRow = settings.cells.containing(.staticText, identifier: "Include Personal · Exclude Old  or  Include Studio").firstMatch
+        for _ in 0..<4 where !filterRow.isHittable { settings.swipeDown() }
+        filterRow.tap()
+        XCTAssertTrue(nav["Current or studio"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["GitHub, johnappleseed, Tags: Personal, Studio"].exists)
+        XCTAssertTrue(app.buttons["Dropbox, Tags: Studio"].exists)
+        XCTAssertFalse(app.buttons["john@appleseed.com, Tags: Old"].exists)
+    }
+
+    private func selectView(_ title: String, in app: XCUIApplication) {
+        let chip = app.scrollViews.buttons[title]
+        XCTAssertTrue(chip.waitForExistence(timeout: 5))
+        // The chip row scrolls with the list, so bring it back on screen first.
+        let chipRow = app.scrollViews.containing(.button, identifier: "All").firstMatch
+        for _ in 0..<4 where !app.scrollViews.buttons["All"].isHittable { app.tables.firstMatch.swipeDown() }
+        for _ in 0..<3 where !chip.isHittable { chipRow.swipeLeft() }
+        chip.tap()
+    }
+
+    private func chooseFromMoreMenu(_ title: String, in app: XCUIApplication) {
+        app.navigationBars.buttons["More"].tap()
+        let item = app.collectionViews.buttons[title]
+        XCTAssertTrue(item.waitForExistence(timeout: 5))
+        item.tap()
     }
 }

@@ -31,6 +31,42 @@ class TokenListTests: XCTestCase {
     private let defaultDigitGroupSize = 2
     let displayTime = DisplayTime(date: Date())
 
+#if DEBUG
+    func testDemoCounterAdvancesAndKeepsItsIdentifier() throws {
+        let store = DemoTokenStore()
+        let original = try XCTUnwrap(store.persistentTokens.first {
+            if case .counter = $0.token.generator.factor {
+                return true
+            }
+            return false
+        })
+
+        try store.updatePersistentToken(original)
+        try store.updatePersistentToken(original)
+
+        let updated = try XCTUnwrap(store.persistentTokens.first { $0.identifier == original.identifier })
+        XCTAssertEqual(updated.token.generator.factor, .counter(2))
+        XCTAssertNotEqual(try updated.token.generator.password(at: displayTime.date),
+                          try original.token.generator.password(at: displayTime.date))
+    }
+#endif
+
+    func testPasswordGrouping() throws {
+        let generator = try Generator(factor: .timer(period: 30), secret: Data([1, 2, 3, 4]), algorithm: .sha1, digits: 6)
+        let persistentToken = PersistentToken(token: Token(name: "Name", issuer: "Issuer", generator: generator),
+                                              identifier: PersistentToken.makeUniqueIdentifier())
+        let rawPassword = try generator.password(at: displayTime.date)
+        func password(groupSize: Int) -> String {
+            TokenRowModel(persistentToken: persistentToken, displayTime: displayTime, digitGroupSize: groupSize, canReorder: true, tagNames: [], tagColors: []).password
+        }
+
+        XCTAssertEqual(password(groupSize: 2).split(separator: " ").map(\.count), [2, 2, 2])
+        XCTAssertEqual(password(groupSize: 3).split(separator: " ").map(\.count), [3, 3])
+        // An invalid group size leaves the password ungrouped instead of crashing.
+        XCTAssertEqual(password(groupSize: 0), rawPassword)
+        XCTAssertEqual(password(groupSize: -1), rawPassword)
+    }
+
     func testFilterByIssuerAndName() {
         var tokenList = TokenList()
         let persistentTokens = mockPersistentTokens([
@@ -42,7 +78,7 @@ class TokenListTests: XCTestCase {
 
         let (viewModel, _) = tokenList.viewModel(with: persistentTokens,
                                                  at: displayTime,
-                                                 digitGroupSize: defaultDigitGroupSize)
+                                                 digitGroupSize: defaultDigitGroupSize, canReorder: true, library: nil)
         let filteredIssuers = viewModel.rowModels.map { $0.issuer }
 
         XCTAssertNil(effect)
@@ -61,7 +97,7 @@ class TokenListTests: XCTestCase {
         let effect = tokenList.update(with: .filter("Service"))
         let (viewModel, _) = tokenList.viewModel(with: persistentTokens,
                                                  at: displayTime,
-                                                 digitGroupSize: defaultDigitGroupSize)
+                                                 digitGroupSize: defaultDigitGroupSize, canReorder: true, library: nil)
 
         XCTAssertNil(effect)
         XCTAssertTrue(viewModel.isFiltering)

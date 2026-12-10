@@ -33,6 +33,7 @@ enum TokenFormHeaderModel<Action> {
 enum TokenFormRowModel<Action>: Identifiable {
     case textFieldRow(identity: String, viewModel: TextFieldRowViewModel<Action>)
     case segmentedControlRow(identity: String, viewModel: SegmentedControlRowViewModel<Action>)
+    case tags(available: [TokenTag], draft: TokenTagDraft, update: (TokenTagDraft) -> Action)
 
     func hasSameIdentity(as other: TokenFormRowModel) -> Bool {
         switch (self, other) {
@@ -40,6 +41,8 @@ enum TokenFormRowModel<Action>: Identifiable {
             return identityA == identityB
         case let (.segmentedControlRow(identityA, _), .segmentedControlRow(identityB, _)):
             return identityA == identityB
+        case (.tags, .tags):
+            return true
         default:
             return false
         }
@@ -52,8 +55,8 @@ enum TokenType {
 
 extension TextFieldRowViewModel {
     init(issuer value: String, changeAction: @escaping (String) -> Action) {
-        label = "Issuer"
-        placeholder = "Some Website"
+        label = "Service"
+        placeholder = "Service name"
 
         autocapitalizationType = .words
         autocorrectionType = .default

@@ -39,24 +39,42 @@ class ScannerOverlayView: UIView {
     }
 
     override func draw(_ rect: CGRect) {
-        guard let context = UIGraphicsGetCurrentContext() else {
-            return
-        }
+        let smallestDimension = min(bounds.width, bounds.height)
+        let windowSize = 0.72 * smallestDimension
+        let window = CGRect(x: bounds.midX - windowSize / 2, y: bounds.midY - windowSize / 2,
+                            width: windowSize, height: windowSize)
+        let radius: CGFloat = 28
 
-        UIColor(white: 0, alpha: 0.5).setFill()
-        UIColor(white: 1, alpha: 0.2).setStroke()
+        // Dim everything outside a rounded viewfinder.
+        UIColor(white: 0, alpha: 0.6).setFill()
+        let shade = UIBezierPath(rect: bounds)
+        shade.append(UIBezierPath(roundedRect: window, cornerRadius: radius))
+        shade.usesEvenOddFillRule = true
+        shade.fill()
 
-        let smallestDimension = min(self.bounds.width, self.bounds.height)
-        let windowSize = 0.9 * smallestDimension
-        let window = CGRect(
-            x: rect.midX - (windowSize / 2),
-            y: rect.midY - (windowSize / 2),
-            width: windowSize,
-            height: windowSize
-        )
-
-        context.fill(rect)
-        context.clear(window)
-        context.stroke(window)
+        // Draw accent corner brackets around the viewfinder.
+        let length = windowSize * 0.16
+        let corners = UIBezierPath()
+        let (minX, minY, maxX, maxY) = (window.minX, window.minY, window.maxX, window.maxY)
+        corners.move(to: CGPoint(x: minX, y: minY + length))
+        corners.addArc(withCenter: CGPoint(x: minX + radius, y: minY + radius), radius: radius,
+                       startAngle: .pi, endAngle: 1.5 * .pi, clockwise: true)
+        corners.addLine(to: CGPoint(x: minX + length, y: minY))
+        corners.move(to: CGPoint(x: maxX - length, y: minY))
+        corners.addArc(withCenter: CGPoint(x: maxX - radius, y: minY + radius), radius: radius,
+                       startAngle: 1.5 * .pi, endAngle: 0, clockwise: true)
+        corners.addLine(to: CGPoint(x: maxX, y: minY + length))
+        corners.move(to: CGPoint(x: maxX, y: maxY - length))
+        corners.addArc(withCenter: CGPoint(x: maxX - radius, y: maxY - radius), radius: radius,
+                       startAngle: 0, endAngle: 0.5 * .pi, clockwise: true)
+        corners.addLine(to: CGPoint(x: maxX - length, y: maxY))
+        corners.move(to: CGPoint(x: minX + length, y: maxY))
+        corners.addArc(withCenter: CGPoint(x: minX + radius, y: maxY - radius), radius: radius,
+                       startAngle: 0.5 * .pi, endAngle: .pi, clockwise: true)
+        corners.addLine(to: CGPoint(x: minX, y: maxY - length))
+        corners.lineWidth = 5
+        corners.lineCapStyle = .round
+        UIColor.authenticatorAccent.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark)).setStroke()
+        corners.stroke()
     }
 }

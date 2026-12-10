@@ -33,41 +33,7 @@ final class TokenScannerViewController: UIViewController, QRScannerDelegate {
     private var viewModel: TokenScanner.ViewModel
     private let dispatchAction: (TokenScanner.Action) -> Void
 
-    private let permissionLabel: UILabel = {
-        let linkTitle = "Go to Settings →"
-        let message = "To add a new token via QR code, Authenticator needs permission to access the camera.\n\(linkTitle)"
-        let paragraphStyle = NSMutableParagraphStyle()
-        paragraphStyle.lineHeightMultiple = 1.3
-        paragraphStyle.paragraphSpacing = 5
-        let attributedMessage = NSMutableAttributedString(string: message, attributes: [
-            .font: UIFont.systemFont(ofSize: 15, weight: .light),
-            .paragraphStyle: paragraphStyle,
-        ])
-        attributedMessage.addAttribute(.font, value: UIFont.boldSystemFont(ofSize: 15),
-                                       range: (attributedMessage.string as NSString).range(of: linkTitle))
-
-        let label = UILabel()
-        label.numberOfLines = 0
-        label.attributedText = attributedMessage
-        label.textAlignment = .center
-        label.textColor = UIColor.otpForegroundColor
-        return label
-    }()
-
-    private lazy var permissionButton: UIButton = {
-        let button = UIButton(frame: UIScreen.main.bounds)
-        button.backgroundColor = .black
-        button.addTarget(self, action: #selector(TokenScannerViewController.editPermissions), for: .touchUpInside)
-
-        self.permissionLabel.frame = button.bounds.insetBy(dx: 35, dy: 35)
-        self.permissionLabel.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        button.addSubview(self.permissionLabel)
-
-        button.accessibilityLabel = "To add a new token via QR code, Authenticator needs permission to access the camera."
-        button.accessibilityHint = "Double-tap to go to Settings."
-
-        return button
-    }()
+    private lazy var permissionView: UIView = makePermissionView()
 
     // MARK: Initialization
 
@@ -93,28 +59,11 @@ final class TokenScannerViewController: UIViewController, QRScannerDelegate {
 
         view.backgroundColor = UIColor.black
 
-        title = "Scan Token"
-        navigationItem.leftBarButtonItem = UIBarButtonItem(
-            barButtonSystemItem: .cancel,
-            target: self,
-            action: #selector(TokenScannerViewController.cancel)
-        )
-        let manualEntryBarButtonItem = UIBarButtonItem(
-            barButtonSystemItem: .compose,
-            target: self,
-            action: #selector(TokenScannerViewController.addTokenManually)
-        )
-        manualEntryBarButtonItem.accessibilityLabel = "Manual token entry"
-        navigationItem.rightBarButtonItem = manualEntryBarButtonItem
+        configureNavigationBar()
 
         videoLayer.videoGravity = .resizeAspectFill
         videoLayer.frame = view.layer.bounds
         view.layer.addSublayer(videoLayer)
-
-        permissionButton.frame = view.bounds
-        permissionButton.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        permissionButton.isHidden = true
-        view.addSubview(permissionButton)
 
         if CommandLine.isDemo {
             // If this is a demo, display an image in place of the AVCaptureVideoPreviewLayer.
@@ -128,11 +77,115 @@ final class TokenScannerViewController: UIViewController, QRScannerDelegate {
         let overlayView = ScannerOverlayView(frame: view.bounds)
         overlayView.isUserInteractionEnabled = false
         view.addSubview(overlayView)
+
+        var manual = UIButton.Configuration.filled()
+        manual.title = "Enter Setup Key"
+        manual.image = UIImage(systemName: "keyboard")
+        manual.imagePadding = 8
+        manual.cornerStyle = .capsule
+        manual.baseBackgroundColor = .white
+        manual.baseForegroundColor = .black
+        manual.contentInsets = NSDirectionalEdgeInsets(top: 12, leading: 20, bottom: 12, trailing: 22)
+        manual.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
+            var attributes = incoming
+            attributes.font = UIFont.rounded(.headline, weight: .semibold)
+            return attributes
+        }
+        let manualButton = UIButton(configuration: manual)
+        manualButton.addTarget(self, action: #selector(addTokenManually), for: .touchUpInside)
+        manualButton.accessibilityLabel = "Manual token entry"
+        manualButton.translatesAutoresizingMaskIntoConstraints = false
+
+        view.addSubview(manualButton)
+        let guide = view.safeAreaLayoutGuide
+        NSLayoutConstraint.activate([
+            manualButton.centerXAnchor.constraint(equalTo: guide.centerXAnchor),
+            manualButton.bottomAnchor.constraint(equalTo: guide.bottomAnchor, constant: -24),
+        ])
+
+        permissionView.frame = view.bounds
+        permissionView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        permissionView.isHidden = true
+        view.addSubview(permissionView)
+    }
+
+    /// Shown instead of the camera when camera access is off, with a button to Settings.
+    private func makePermissionView() -> UIView {
+        let container = UIView()
+        container.backgroundColor = .canvas
+
+        let icon = UIImageView(image: UIImage(systemName: "camera.viewfinder",
+                                              withConfiguration: UIImage.SymbolConfiguration(pointSize: 48, weight: .light)))
+        icon.tintColor = .authenticatorAccent
+
+        let heading = UILabel()
+        heading.text = "Camera Access"
+        heading.font = .rounded(.title2, weight: .bold)
+        heading.adjustsFontForContentSizeCategory = true
+        heading.textAlignment = .center
+
+        let message = UILabel()
+        message.text = "Allow camera access to scan a setup QR code, or enter the key manually."
+        message.font = .preferredFont(forTextStyle: .body)
+        message.adjustsFontForContentSizeCategory = true
+        message.textColor = .secondaryLabel
+        message.textAlignment = .center
+        message.numberOfLines = 0
+
+        var configuration = UIButton.Configuration.filled()
+        configuration.title = "Open Settings"
+        configuration.cornerStyle = .capsule
+        configuration.baseBackgroundColor = .authenticatorAccent
+        configuration.baseForegroundColor = .onAccent
+        configuration.contentInsets = NSDirectionalEdgeInsets(top: 10, leading: 20, bottom: 10, trailing: 20)
+        let settings = UIButton(configuration: configuration)
+        settings.addTarget(self, action: #selector(editPermissions), for: .touchUpInside)
+
+        let content = UIStackView(arrangedSubviews: [icon, heading, message, settings])
+        content.axis = .vertical
+        content.spacing = 14
+        content.alignment = .center
+        content.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(content)
+        NSLayoutConstraint.activate([
+            content.centerYAnchor.constraint(equalTo: container.safeAreaLayoutGuide.centerYAnchor),
+            content.leadingAnchor.constraint(equalTo: container.layoutMarginsGuide.leadingAnchor, constant: 12),
+            content.trailingAnchor.constraint(equalTo: container.layoutMarginsGuide.trailingAnchor, constant: -12),
+            settings.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
+        ])
+        return container
+    }
+
+    private func configureNavigationBar() {
+        title = "Scan QR Code"
+        navigationItem.largeTitleDisplayMode = .never
+        // The camera view is always dark, so keep the bar light-on-dark in either appearance.
+        let bar = UINavigationBarAppearance()
+        bar.configureWithTransparentBackground()
+        bar.titleTextAttributes = [.foregroundColor: UIColor.white, .font: UIFont.rounded(.headline, weight: .semibold)]
+        let button = UIBarButtonItemAppearance()
+        button.normal.titleTextAttributes = [.foregroundColor: UIColor.white]
+        bar.buttonAppearance = button
+        bar.doneButtonAppearance = button
+        navigationItem.standardAppearance = bar
+        navigationItem.scrollEdgeAppearance = bar
+        navigationItem.compactAppearance = bar
+        let cancel = UIBarButtonItem.cancelButton(target: self, action: #selector(TokenScannerViewController.cancel))
+        cancel.tintColor = .white
+        navigationItem.leftBarButtonItem = cancel
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        videoLayer.frame = view.bounds
     }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
 
+        if CommandLine.isDemo {
+            return
+        }
         switch QRScanner.authorizationStatus {
         case .notDetermined:
             QRScanner.requestAccess { [weak self] accessGranted in
@@ -167,7 +220,7 @@ final class TokenScannerViewController: UIViewController, QRScannerDelegate {
     }
 
     private func showMissingAccessMessage() {
-        permissionButton.isHidden = false
+        permissionView.isHidden = false
     }
 
     override func viewWillDisappear(_ animated: Bool) {

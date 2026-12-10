@@ -1,0 +1,24 @@
+{
+  "originHash" : "1fb38ade4695615bc566594a7dfd8752b4ae23f852c75f27bdf1ac726f5ccdb1",
+  "pins" : [
+    {
+      "identity" : "base32",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/mattrubin/Base32.git",
+      "state" : {
+        "revision" : "6389546e8e9a34a9d9db452726900383f3e4ac57",
+        "version" : "1.2.0"
+      }
+    },
+    {
+      "identity" : "onetimepassword",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/mattrubin/OneTimePassword.git",
+      "state" : {
+        "revision" : "66f284e22c170ffcc2c9dcf055a1efeb260c766d",
+        "version" : "4.0.0-pre.0"
+      }
+    }
+  ],
+  "version" : 3
+}

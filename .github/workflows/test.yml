@@ -26,8 +26,6 @@ jobs:
             device: "iPhone 17 Pro Max"
     steps:
       - uses: actions/checkout@v6
-        with:
-          submodules: recursive
       - name: "Select Xcode ${{ matrix.env.xcode }}"
         uses: ./.github/actions/xcode-select
         with:
@@ -46,7 +44,7 @@ jobs:
       - name: "Build and test"
         run: |
           set -o pipefail
-          xcodebuild test -workspace "Authenticator.xcworkspace" -scheme "Authenticator" -destination "id=${{ steps.prepare-simulator.outputs.destination-id }}" | xcpretty -c
+          xcodebuild test -project "Authenticator.xcodeproj" -scheme "Authenticator" -destination "id=${{ steps.prepare-simulator.outputs.destination-id }}" | xcpretty -c
       # - uses: sersoft-gmbh/swift-coverage-action@v5
       #   with:
       #     target-name-filter: ^Authenticator$

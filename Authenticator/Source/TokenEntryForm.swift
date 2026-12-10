@@ -23,6 +23,7 @@
 //  SOFTWARE.
 //
 
+import Foundation
 import OneTimePassword
 import Base32
 
@@ -30,6 +31,8 @@ private let defaultTimerFactor = Generator.Factor.timer(period: 30)
 private let defaultCounterFactor = Generator.Factor.counter(0)
 
 struct TokenEntryForm: Component {
+    private let scannedGenerator: Generator?
+    private var tags = TokenTagDraft()
     private var issuer: String = ""
     private var name: String = ""
     private var secret: String = ""
@@ -40,12 +43,16 @@ struct TokenEntryForm: Component {
     private var showsAdvancedOptions: Bool = false
 
     private var isValid: Bool {
-        return !secret.isEmpty && !(issuer.isEmpty && name.isEmpty)
+        return (scannedGenerator != nil || !secret.isEmpty) && !(issuer.isEmpty && name.isEmpty)
     }
 
     // MARK: Initialization
 
-    init() {
+    init(scannedToken: Token?) {
+        scannedGenerator = scannedToken?.generator
+        issuer = scannedToken?.issuer ?? ""
+        name = scannedToken?.name ?? ""
+        if scannedToken != nil, issuer.isEmpty && name.isEmpty { name = "Scanned token" }
     }
 }
 
@@ -55,6 +62,7 @@ extension TokenEntryForm: TableViewModelRepresentable {
     enum Action {
         case issuer(String)
         case name(String)
+        case tags(TokenTagDraft)
         case secret(String)
         case tokenType(TokenType)
         case digitCount(Int)
@@ -74,27 +82,23 @@ extension TokenEntryForm: TableViewModelRepresentable {
 extension TokenEntryForm {
     typealias ViewModel = TableViewModel<TokenEntryForm>
 
-    var viewModel: ViewModel {
+    var viewModel: ViewModel { viewModel(availableTags: []) }
+
+    func viewModel(availableTags: [TokenTag]) -> ViewModel {
+        let tagRow = RowModel.tags(available: availableTags, draft: tags, update: Action.tags)
+        let fields = [issuerRowModel, nameRowModel] + (scannedGenerator == nil ? [secretRowModel] : []) + [tagRow]
+        var sections: [Section<HeaderModel, RowModel>] = [Section(rows: fields)]
+        if scannedGenerator == nil {
+            sections.append(Section(
+                header: advancedSectionHeader,
+                rows: showsAdvancedOptions ? [tokenTypeRowModel, digitCountRowModel, algorithmRowModel] : []
+            ))
+        }
         return TableViewModel(
             title: "Add Token",
-            leftBarButton: BarButtonViewModel(style: .cancel, action: .cancel),
-            rightBarButton: BarButtonViewModel(style: .done, action: .submit, enabled: isValid),
-            sections: [
-                [
-                    issuerRowModel,
-                    nameRowModel,
-                    secretRowModel,
-                ],
-                Section(
-                    header: advancedSectionHeader,
-                    rows: !showsAdvancedOptions ? [] :
-                        [
-                            tokenTypeRowModel,
-                            digitCountRowModel,
-                            algorithmRowModel,
-                        ]
-                ),
-            ],
+            leftBarButton: BarButtonViewModel(style: .cancel, action: .cancel, enabled: true, title: nil),
+            rightBarButton: BarButtonViewModel(style: .done, action: .submit, enabled: isValid, title: "Add"),
+            sections: sections,
             doneKeyAction: .submit
         )
     }
@@ -177,7 +181,7 @@ extension TokenEntryForm {
 extension TokenEntryForm {
     enum Effect {
         case cancel
-        case saveNewToken(Token)
+        case saveNewToken(Token, TokenTagDraft)
         case showErrorMessage(String)
     }
 
@@ -187,6 +191,8 @@ extension TokenEntryForm {
             self.issuer = issuer
         case let .name(name):
             self.name = name
+        case .tags(let tags):
+            self.tags = tags
         case let .secret(secret):
             self.secret = secret
         case let .tokenType(tokenType):
@@ -210,9 +216,12 @@ extension TokenEntryForm {
             return .showErrorMessage("A secret and some identifier are required.")
         }
 
-        guard let secretData = MF_Base32Codec.data(fromBase32String: secret),
-            !secretData.isEmpty else {
-                return .showErrorMessage("The secret key is invalid.")
+        if let scannedGenerator {
+            return .saveNewToken(Token(name: name, issuer: issuer, generator: scannedGenerator), tags)
+        }
+
+        guard let secretData = TokenEntryForm.decodeSecret(secret) else {
+            return .showErrorMessage("The secret key is invalid.")
         }
 
         let factor: Generator.Factor
@@ -240,6 +249,32 @@ extension TokenEntryForm {
             generator: generator
         )
 
-        return .saveNewToken(token)
+        return .saveNewToken(token, tags)
+    }
+}
+
+extension TokenEntryForm {
+    private static let base32Alphabet = Set("ABCDEFGHIJKLMNOPQRSTUVWXYZ234567")
+
+    /// Decodes a secret key typed or pasted by the user.
+    ///
+    /// Websites often show keys in lowercase or in groups separated by spaces or hyphens, so those are accepted.
+    /// Any other character outside the Base32 alphabet is rejected: the Base32 decoder silently skips such
+    /// characters, so a typo like "0" for "O" would otherwise produce a token that generates wrong codes.
+    static func decodeSecret(_ text: String) -> Data? {
+        let ungrouped = text.filter { !$0.isWhitespace && $0 != "-" }
+        // Check for ASCII before uppercasing, so a character like "ı" can't turn into a valid "I".
+        guard ungrouped.allSatisfy(\.isASCII) else {
+            return nil
+        }
+        var normalized = ungrouped.uppercased()
+        while normalized.hasSuffix("=") {
+            normalized.removeLast()
+        }
+        guard !normalized.isEmpty, normalized.allSatisfy(base32Alphabet.contains),
+              let data = MF_Base32Codec.data(fromBase32String: normalized), !data.isEmpty else {
+            return nil
+        }
+        return data
     }
 }

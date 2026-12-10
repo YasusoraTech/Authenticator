@@ -36,7 +36,7 @@ class RootTests: XCTestCase {
         var root = Root(deviceCanScan: false)
 
         // Ensure there is no modal visible.
-        let (firstViewModel, _) = root.viewModel(with: [], at: displayTime, digitGroupSize: defaultDigitGroupSize)
+        let (firstViewModel, _) = root.viewModel(with: [], at: displayTime, digitGroupSize: defaultDigitGroupSize, canReorder: true, library: TokenLibrary(), showTags: false)
         guard case .none = firstViewModel.modal else {
             XCTFail("Expected .none, got \(firstViewModel.modal)")
             return
@@ -54,7 +54,7 @@ class RootTests: XCTestCase {
         XCTAssertNil(showEffect)
 
         // Ensure the backup info modal is visible.
-        let (secondViewModel, _) = root.viewModel(with: [], at: displayTime, digitGroupSize: defaultDigitGroupSize)
+        let (secondViewModel, _) = root.viewModel(with: [], at: displayTime, digitGroupSize: defaultDigitGroupSize, canReorder: true, library: TokenLibrary(), showTags: false)
         switch secondViewModel.modal {
         case .menu(let menu):
             switch menu.child {
@@ -79,7 +79,7 @@ class RootTests: XCTestCase {
         XCTAssertNil(hideEffect)
 
         // Ensure the backup info modal no longer visible.
-        let (thirdViewModel, _) = root.viewModel(with: [], at: displayTime, digitGroupSize: defaultDigitGroupSize)
+        let (thirdViewModel, _) = root.viewModel(with: [], at: displayTime, digitGroupSize: defaultDigitGroupSize, canReorder: true, library: TokenLibrary(), showTags: false)
         guard case .none = thirdViewModel.modal else {
             XCTFail("Expected .none, got \(thirdViewModel.modal)")
             return
@@ -90,7 +90,7 @@ class RootTests: XCTestCase {
         var root = Root(deviceCanScan: false)
 
         // Ensure there is no modal visible.
-        let (firstViewModel, _) = root.viewModel(with: [], at: displayTime, digitGroupSize: defaultDigitGroupSize)
+        let (firstViewModel, _) = root.viewModel(with: [], at: displayTime, digitGroupSize: defaultDigitGroupSize, canReorder: true, library: TokenLibrary(), showTags: false)
         guard case .none = firstViewModel.modal else {
             XCTFail("Expected .none, got \(firstViewModel.modal)")
             return
@@ -108,7 +108,7 @@ class RootTests: XCTestCase {
         XCTAssertNil(showInfoEffect)
 
         // Ensure the info list modal is visible.
-        let (nextViewModel, _) = root.viewModel(with: [], at: displayTime, digitGroupSize: defaultDigitGroupSize)
+        let (nextViewModel, _) = root.viewModel(with: [], at: displayTime, digitGroupSize: defaultDigitGroupSize, canReorder: true, library: TokenLibrary(), showTags: false)
         guard case .menu(let menu) = nextViewModel.modal, case .none = menu.child else {
             XCTFail("Expected .info list, got \(nextViewModel.modal)")
             return
@@ -126,7 +126,7 @@ class RootTests: XCTestCase {
         XCTAssertNil(showEffect)
 
         // Ensure the license info modal is visible.
-        let (secondViewModel, _) = root.viewModel(with: [], at: displayTime, digitGroupSize: defaultDigitGroupSize)
+        let (secondViewModel, _) = root.viewModel(with: [], at: displayTime, digitGroupSize: defaultDigitGroupSize, canReorder: true, library: TokenLibrary(), showTags: false)
         switch secondViewModel.modal {
         case .menu(let menu):
             switch menu.child {
@@ -151,7 +151,7 @@ class RootTests: XCTestCase {
         XCTAssertNil(hideEffect)
 
         // Ensure the license info modal no longer visible.
-        let (thirdViewModel, _) = root.viewModel(with: [], at: displayTime, digitGroupSize: defaultDigitGroupSize)
+        let (thirdViewModel, _) = root.viewModel(with: [], at: displayTime, digitGroupSize: defaultDigitGroupSize, canReorder: true, library: TokenLibrary(), showTags: false)
         guard case .none = thirdViewModel.modal else {
             XCTFail("Expected .none, got \(thirdViewModel.modal)")
             return
@@ -208,7 +208,7 @@ class RootTests: XCTestCase {
         var root = Root(deviceCanScan: false)
 
         func modalViewModel(from root: Root) -> RootViewModel.ModalViewModel {
-            return root.viewModel(with: [], at: displayTime, digitGroupSize: defaultDigitGroupSize).viewModel.modal
+            return root.viewModel(with: [], at: displayTime, digitGroupSize: defaultDigitGroupSize, canReorder: true, library: TokenLibrary(), showTags: false).viewModel.modal
         }
 
         // Ensure the initial view model has no modal.

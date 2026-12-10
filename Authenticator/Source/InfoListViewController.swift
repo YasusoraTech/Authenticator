@@ -34,7 +34,7 @@ final class InfoListViewController: UITableViewController {
     init(viewModel: InfoList.ViewModel, dispatchAction: @escaping (InfoList.Effect) -> Void) {
         self.viewModel = viewModel
         self.dispatchAction = dispatchAction
-        super.init(nibName: nil, bundle: nil)
+        super.init(style: .insetGrouped)
     }
 
     @available(*, unavailable)
@@ -56,13 +56,11 @@ final class InfoListViewController: UITableViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        tableView.backgroundColor = UIColor.otpBackgroundColor
-        tableView.separatorStyle = .none
-        tableView.indicatorStyle = .white
+        tableView.backgroundColor = .canvas
         self.tableView.rowHeight = UITableView.automaticDimension
         self.tableView.estimatedRowHeight = 44.0
 
-        navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .done,
+        navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .close,
                                                             target: self,
                                                             action: #selector(done))
 
@@ -96,20 +94,13 @@ final class InfoListViewController: UITableViewController {
     // MARK: UITableViewDelegate
 
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        tableView.deselectRow(at: indexPath, animated: true)
         let rowModel = viewModel.rowModels[indexPath.row]
         dispatchAction(rowModel.action)
     }
 }
 
 class InfoListCell: UITableViewCell {
-    private static let titleFont = UIFont.systemFont(ofSize: 18, weight: .medium)
-    private static let descriptionFont = UIFont.systemFont(ofSize: 15, weight: .light)
-    private static let callToActionFont = UIFont.systemFont(ofSize: 15, weight: .semibold)
-    private static let paragraphStyle: NSParagraphStyle = {
-        let paragraphStyle = NSMutableParagraphStyle()
-        paragraphStyle.lineHeightMultiple = 1.3
-        return paragraphStyle
-    }()
 
     private let titleLabel = UILabel()
     private let descriptionLabel = UILabel()
@@ -128,21 +119,22 @@ class InfoListCell: UITableViewCell {
     }
 
     private func configureCell() {
-        backgroundColor = .otpBackgroundColor
+        backgroundColor = .card
+        accessoryType = .disclosureIndicator
 
-        titleLabel.textColor = .otpForegroundColor
-        titleLabel.font = InfoListCell.titleFont
+        titleLabel.textColor = .label
+        titleLabel.font = .rounded(.body, weight: .semibold)
+        titleLabel.adjustsFontForContentSizeCategory = true
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(titleLabel)
 
-        descriptionLabel.textColor = .otpForegroundColor
+        descriptionLabel.textColor = .secondaryLabel
         descriptionLabel.numberOfLines = 0
-        descriptionLabel.font = InfoListCell.descriptionFont
+        descriptionLabel.font = .preferredFont(forTextStyle: .footnote)
+        descriptionLabel.adjustsFontForContentSizeCategory = true
         descriptionLabel.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(descriptionLabel)
 
-        selectedBackgroundView = UIView()
-        selectedBackgroundView?.backgroundColor = UIColor(white: 0, alpha: 0.25)
 
         setNeedsUpdateConstraints()
     }
@@ -171,10 +163,6 @@ class InfoListCell: UITableViewCell {
     func update(with rowModel: InfoList.RowModel) {
         titleLabel.text = rowModel.title
 
-        let attributedDetails = NSMutableAttributedString(string: rowModel.description + "  " + rowModel.callToAction,
-                                                          attributes: [.paragraphStyle: InfoListCell.paragraphStyle])
-        attributedDetails.addAttribute(.font, value: InfoListCell.callToActionFont,
-                                       range: (attributedDetails.string as NSString).range(of: rowModel.callToAction))
-        descriptionLabel.attributedText = attributedDetails
+        descriptionLabel.text = rowModel.description.isEmpty ? nil : rowModel.description
     }
 }

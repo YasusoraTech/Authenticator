@@ -27,25 +27,38 @@ import Foundation
 import UIKit
 import SafariServices
 import OneTimePassword
-import SVProgressHUD
 
 class AppController {
     private let store: TokenStore
     private let settings: Settings
+    /// Hides the accounts behind Face ID, Touch ID or the device passcode, if the person turned that on.
+    let appLock: AppLock
     private var component: Root {
         didSet {
             updateView()
         }
     }
+    private lazy var libraryControls = TokenLibraryControls(
+        store: store,
+        settings: settings,
+        appLock: appLock,
+        presenter: { [weak self] in
+            guard let self else {
+                return nil
+            }
+            return self.topViewController(presentedFrom: self.rootViewController)
+        },
+        didChange: { [weak self] in self?.updateView() }
+    )
     private lazy var view: RootViewController = {
-        let (currentViewModel, nextRefreshTime) = self.component.viewModel(with: self.store.persistentTokens,
-                                                                           at: .currentDisplayTime(),
-                                                                           digitGroupSize: settings.digitGroupSize)
-        self.setTimer(withNextRefreshTime: nextRefreshTime)
-        return RootViewController(
-            viewModel: currentViewModel,
-            dispatchAction: self.handleAction
+        let controller = RootViewController(
+            viewModel: currentViewModel(),
+            dispatchAction: self.handleAction,
+            dispatchLibraryAction: { [weak self] action in self?.libraryControls.handle(action) }
         )
+        controller.updateLibrary(store.library, selection: libraryControls.selection, digitGroupSize: settings.digitGroupSize,
+                                 appLock: appLock.setting)
+        return controller
     }()
     private var refreshTimer: Timer? {
         willSet {
@@ -70,23 +83,46 @@ class AppController {
             fatalError("Failed to load token store: \(error)")
         }
 
-        settings = Settings()
+        settings = Settings(userDefaults: .standard)
+        // The demo and screenshot builds never lock, so they always show their accounts.
+        appLock = AppLock(settings: settings, authenticator: LocalDeviceOwnerAuthenticator(), isAvailable: !CommandLine.isDemo)
 
         // If this is a demo, show the scanner even in the simulator.
-        let deviceCanScan = QRScanner.deviceCanScan || CommandLine.isDemo
-        component = Root(deviceCanScan: deviceCanScan)
+        // The camera check is slow, so it isn't done during launch: it runs in the background and Root asks for the
+        // result only when a token is being added.
+        component = Root(deviceCanScan: QRScanner.deviceCanScan || CommandLine.isDemo)
+        QRScanner.warmUp()
     }
 
     @objc
     func updateView() {
-        let (currentViewModel, nextRefreshTime) = component.viewModel(with: store.persistentTokens,
-                                                                      at: .currentDisplayTime(),
-                                                                      digitGroupSize: settings.digitGroupSize)
+        let model = currentViewModel()
+        view.update(with: model)
+        view.updateLibrary(store.library, selection: libraryControls.selection, digitGroupSize: settings.digitGroupSize,
+                           appLock: appLock.setting)
+    }
+
+    private func currentViewModel() -> Root.ViewModel {
+        let selection = libraryControls.selection
+        let library = store.library
+        let tokens = store.persistentTokens.filter { library.includes($0.identifier, in: selection) }
+        let (model, nextRefreshTime) = component.viewModel(with: tokens, at: .currentDisplayTime(),
+                                                           digitGroupSize: settings.digitGroupSize,
+                                                           canReorder: selection == .all, library: library,
+                                                           showTags: library.showsTags != false)
         setTimer(withNextRefreshTime: nextRefreshTime)
-        view.update(with: currentViewModel)
+        return model
     }
 
     private func setTimer(withNextRefreshTime nextRefreshTime: Date) {
+        guard !CommandLine.isDemo, nextRefreshTime != .distantFuture else {
+            refreshTimer = nil
+            return
+        }
+        // The view updates often (e.g. on every keystroke); keep the scheduled timer when it already fires on time.
+        if let refreshTimer, refreshTimer.isValid, refreshTimer.fireDate == nextRefreshTime {
+            return
+        }
         let timer = Timer(fireAt: nextRefreshTime,
                           interval: 0,
                           target: self,
@@ -102,7 +138,7 @@ class AppController {
 
     private func handleAction(_ action: Root.Action) {
         do {
-            let sideEffect = try component.update(with: action)
+            let sideEffect = try component.update(with: action, library: store.library)
             if let effect = sideEffect {
                 handleEffect(effect)
             }
@@ -120,17 +156,17 @@ class AppController {
 
     private func handleEffect(_ effect: Root.Effect) {
         switch effect {
-        case let .addToken(token, success, failure):
+        case let .addToken(token, tags, success, failure):
             do {
-                try store.addToken(token)
+                try store.addToken(token, tags: tags)
                 handleEvent(success)
             } catch {
                 handleEvent(failure(error))
             }
 
-        case let .saveToken(token, persistentToken, success, failure):
+        case let .saveToken(token, persistentToken, tags, success, failure):
             do {
-                try store.saveToken(token, toPersistentToken: persistentToken)
+                try store.saveToken(token, toPersistentToken: persistentToken, tags: tags)
                 handleEvent(success)
             } catch {
                 handleEvent(failure(error))
@@ -156,12 +192,17 @@ class AppController {
             confirmDeletion(of: persistentToken, failure: failure)
 
         case let .showErrorMessage(message):
-            SVProgressHUD.showError(withStatus: message)
+            Feedback.showError(message)
             generateHapticFeedback(for: .error)
 
         case let .showSuccessMessage(message):
-            SVProgressHUD.showSuccess(withStatus: message)
+            Feedback.showSuccess(message)
             generateHapticFeedback(for: .success)
+
+        case .passwordCopied:
+            // The token card animates its own "Copied" label.
+            generateHapticFeedback(for: .success)
+            UIAccessibility.post(notification: .announcement, argument: "Copied")
 
         case .showApplicationSettings:
             guard let applicationSettingsURL = URL(string: UIApplication.openSettingsURLString) else {
@@ -182,15 +223,15 @@ class AppController {
     }
 
     private func topViewController(presentedFrom viewController: UIViewController) -> UIViewController {
-        guard let presentedViewController = viewController.presentedViewController else {
+        guard let presentedViewController = viewController.presentedViewController,
+              !presentedViewController.isBeingDismissed else {
             return viewController
         }
         return topViewController(presentedFrom: presentedViewController)
     }
 
     private func generateHapticFeedback(for notificationFeedbackType: UINotificationFeedbackGenerator.FeedbackType) {
-        let feedbackGenerator = UINotificationFeedbackGenerator()
-        feedbackGenerator.notificationOccurred(notificationFeedbackType)
+        Haptics.notify(notificationFeedbackType)
     }
 
     // MARK: - Public
@@ -227,7 +268,8 @@ class AppController {
     }
 }
 
-private extension Token {
+extension Token {
+    /// The issuer and name, in a form suitable for alerts. Nil when the token has neither.
     var displayName: String? {
         switch (!name.isEmpty, !issuer.isEmpty) {
         case (true, true):

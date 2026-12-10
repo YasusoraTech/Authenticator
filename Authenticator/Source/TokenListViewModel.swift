@@ -25,7 +25,6 @@
 
 struct TokenListViewModel {
     let rowModels: [TokenRowModel]
-    let progressRingViewModel: ProgressRingViewModel?
     let totalTokens: Int
     let isFiltering: Bool
     var hasTokens: Bool {

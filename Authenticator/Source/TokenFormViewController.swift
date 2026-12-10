@@ -52,7 +52,7 @@ final class TokenFormViewController<Form: TableViewModelRepresentable>: UITableV
     init(viewModel: TableViewModel<Form>, dispatchAction: @escaping (Form.Action) -> Void) {
         self.viewModel = viewModel
         self.dispatchAction = dispatchAction
-        super.init(style: .grouped)
+        super.init(style: .insetGrouped)
     }
 
     @available(*, unavailable)
@@ -65,24 +65,16 @@ final class TokenFormViewController<Form: TableViewModelRepresentable>: UITableV
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        view.backgroundColor = .otpBackgroundColor
-        view.tintColor = .otpForegroundColor
+        view.backgroundColor = .canvas
+        view.tintColor = .authenticatorAccent
+        navigationItem.largeTitleDisplayMode = .never
         tableView.separatorStyle = .none
+        tableView.keyboardDismissMode = .onDrag
+        tableView.selfSizingInvalidation = .enabledIncludingConstraints
 
         // Set up top bar
         title = viewModel.title
         updateBarButtonItems()
-    }
-
-    override func viewDidAppear(_ animated: Bool) {
-        super.viewDidAppear(animated)
-
-        if CommandLine.isDemo {
-            // If this is a demo, don't show the keyboard.
-            return
-        }
-
-        focusFirstField()
     }
 
     override func viewWillDisappear(_ animated: Bool) {
@@ -91,16 +83,6 @@ final class TokenFormViewController<Form: TableViewModelRepresentable>: UITableV
     }
 
     // MARK: Focus
-
-    @discardableResult
-    private func focusFirstField() -> Bool {
-        for cell in tableView.visibleCells {
-            if let focusCell = cell as? FocusCell {
-                return focusCell.focus()
-            }
-        }
-        return false
-    }
 
     private func nextVisibleFocusCell(after currentIndexPath: IndexPath) -> FocusCell? {
         if let visibleIndexPaths = tableView.indexPathsForVisibleRows {
@@ -156,18 +138,20 @@ final class TokenFormViewController<Form: TableViewModelRepresentable>: UITableV
     // MARK: - UITableViewDelegate
 
     override func tableView(_ tableView: UITableView, willDisplay cell: UITableViewCell, forRowAt indexPath: IndexPath) {
-        // An apparent rendering error can occur when the table view is scrolled programmatically, causing a cell
-        // scrolled off of the screen to appear with a black background when scrolled back onto the screen. Setting the
-        // background color of the cell to the table view's background color, instead of to `.clear`, fixes the issue.
-        cell.backgroundColor = .otpBackgroundColor
-        cell.selectionStyle = .none
+        cell.backgroundColor = .card
+        cell.selectionStyle = cell.accessoryType == .disclosureIndicator ? .default : .none
+    }
 
-        cell.textLabel?.textColor = .otpForegroundColor
-        if let cell = cell as? TextFieldRowCell<Form.Action> {
-            cell.textField.backgroundColor = .otpLightColor
-            cell.textField.tintColor = .otpDarkColor
-            cell.delegate = self
+    override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        tableView.deselectRow(at: indexPath, animated: true)
+        guard case let .tags(available, draft, update)? = viewModel.modelForRow(at: indexPath) else {
+            return
         }
+        view.endEditing(true)
+        let picker = TokenTagPicker(tags: available, draft: draft) { [weak self] draft in
+            self?.dispatchAction(update(draft))
+        }
+        navigationController?.pushViewController(picker, animated: true)
     }
 
     override func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
@@ -198,32 +182,44 @@ extension TokenFormViewController {
     // MARK: Bar Button View Model
 
     private func barButtonItem(for viewModel: BarButtonViewModel<Form.Action>, target: AnyObject?, action: Selector) -> UIBarButtonItem {
-        func systemItem(for style: BarButtonStyle) -> UIBarButtonItem.SystemItem {
-            switch style {
-            case .done:
-                return .done
-            case .cancel:
-                return .cancel
-            }
+        switch viewModel.style {
+        case .cancel:
+            let item = UIBarButtonItem.cancelButton(target: target, action: action)
+            item.isEnabled = viewModel.enabled
+            return item
+        case .done:
+            // Stays tappable when the form is incomplete; submitting then explains what's missing.
+            return .confirmButton(viewModel.title ?? "Done", target: target, action: action, enabled: viewModel.enabled)
         }
+    }
 
-        let barButtonItem = UIBarButtonItem(
-            barButtonSystemItem: systemItem(for: viewModel.style),
-            target: target,
-            action: action
-        )
-        barButtonItem.isEnabled = viewModel.enabled
-        return barButtonItem
+    private func apply(_ viewModel: BarButtonViewModel<Form.Action>, to item: UIBarButtonItem?) {
+        switch viewModel.style {
+        case .cancel:
+            item?.isEnabled = viewModel.enabled
+        case .done:
+            item?.setSaveEnabled(viewModel.enabled)
+        }
     }
 
     func updateBarButtonItems() {
-        navigationItem.leftBarButtonItem = viewModel.leftBarButton.map { (viewModel) in
-            let action = #selector(TokenFormViewController.leftBarButtonAction)
-            return barButtonItem(for: viewModel, target: self, action: action)
+        let left = viewModel.leftBarButton
+        let right = viewModel.rightBarButton
+        if let left {
+            if navigationItem.leftBarButtonItem == nil {
+                navigationItem.leftBarButtonItem = barButtonItem(for: left, target: self, action: #selector(leftBarButtonAction))
+            }
+            apply(left, to: navigationItem.leftBarButtonItem)
+        } else {
+            navigationItem.leftBarButtonItem = nil
         }
-        navigationItem.rightBarButtonItem = viewModel.rightBarButton.map { (viewModel) in
-            let action = #selector(TokenFormViewController.rightBarButtonAction)
-            return barButtonItem(for: viewModel, target: self, action: action)
+        if let right {
+            if navigationItem.rightBarButtonItem == nil {
+                navigationItem.rightBarButtonItem = barButtonItem(for: right, target: self, action: #selector(rightBarButtonAction))
+            }
+            apply(right, to: navigationItem.rightBarButtonItem)
+        } else {
+            navigationItem.rightBarButtonItem = nil
         }
     }
 
@@ -242,6 +238,12 @@ extension TokenFormViewController {
             let cell = tableView.dequeueReusableCell(withClass: SegmentedControlRowCell<Form.Action>.self)
             cell.update(with: rowViewModel)
             cell.dispatchAction = dispatchAction
+            return cell
+
+        case let .tags(available, draft, _):
+            let cell = UITableViewCell()
+            cell.accessoryType = .disclosureIndicator
+            updateTagCell(cell, names: draft.names(in: available))
             return cell
         }
     }
@@ -272,7 +274,23 @@ extension TokenFormViewController {
             } else {
                 tableView.reloadRows(at: [indexPath], with: .automatic)
             }
+        case let .tags(available, draft, _):
+            updateTagCell(cell, names: draft.names(in: available))
         }
+    }
+
+    private func updateTagCell(_ cell: UITableViewCell, names: [String]) {
+        var content = UIListContentConfiguration.subtitleCell()
+        content.text = "Tags"
+        content.secondaryText = names.isEmpty ? "Add tags" : names.map { "#" + $0 }.joined(separator: "   ")
+        content.secondaryTextProperties.numberOfLines = 0
+        content.textProperties.font = .preferredFont(forTextStyle: .subheadline)
+        content.textProperties.color = .secondaryLabel
+        content.secondaryTextProperties.font = .rounded(.body, weight: .medium)
+        content.secondaryTextProperties.color = names.isEmpty ? .authenticatorAccent : .label
+        content.image = UIImage(systemName: "number")
+        content.imageProperties.tintColor = .authenticatorAccent
+        cell.contentConfiguration = content
     }
 
     func heightForRow(with rowModel: Form.RowModel) -> CGFloat {
@@ -281,6 +299,8 @@ extension TokenFormViewController {
             return TextFieldRowCell<Form.Action>.heightForRow(with: rowViewModel)
         case let .segmentedControlRow(_, rowViewModel):
             return SegmentedControlRowCell<Form.Action>.heightForRow(with: rowViewModel)
+        case .tags:
+            return UITableView.automaticDimension
         }
     }
 

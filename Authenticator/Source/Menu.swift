@@ -120,23 +120,11 @@ struct Menu: Component {
             return nil
 
         case .showBackupInfo:
-            let backupInfo: Info
-            do {
-                backupInfo = try Info.backupInfo()
-            } catch {
-                return .showErrorMessage("Failed to load backup info.")
-            }
-            try showInfo(backupInfo)
+            try showInfo(Info.backupInfo())
             return nil
 
         case .showLicenseInfo:
-            let licenseInfo: Info
-            do {
-                licenseInfo = try Info.licenseInfo()
-            } catch {
-                return .showErrorMessage("Failed to load acknowledgements.")
-            }
-            try showInfo(licenseInfo)
+            try showInfo(Info.licenseInfo())
             return nil
 
         case .done:

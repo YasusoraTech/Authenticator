@@ -63,6 +63,8 @@ class QRScanner: NSObject, AVCaptureMetadataOutputObjectsDelegate {
 
     enum CaptureSessionError: Error {
         case noCaptureDevice
+        case cannotAddInput
+        case cannotAddOutput
         case noQRCodeMetadataType
     }
 
@@ -73,9 +75,16 @@ class QRScanner: NSObject, AVCaptureMetadataOutputObjectsDelegate {
             throw CaptureSessionError.noCaptureDevice
         }
         let captureInput = try AVCaptureDeviceInput(device: captureDevice)
+        // Adding an input or output the session can't accept raises an exception, so check first.
+        guard captureSession.canAddInput(captureInput) else {
+            throw CaptureSessionError.cannotAddInput
+        }
         captureSession.addInput(captureInput)
 
         let captureOutput = AVCaptureMetadataOutput()
+        guard captureSession.canAddOutput(captureOutput) else {
+            throw CaptureSessionError.cannotAddOutput
+        }
         // The output must be added to the session before it can be checked for metadata types
         captureSession.addOutput(captureOutput)
         guard captureOutput.availableMetadataObjectTypes.contains(.qr) else {
@@ -87,8 +96,15 @@ class QRScanner: NSObject, AVCaptureMetadataOutputObjectsDelegate {
         return captureSession
     }
 
-    class var deviceCanScan: Bool {
-        return (AVCaptureDevice.default(for: .video) != nil)
+    /// Whether the device has a camera. Looking for one loads the capture system, which is slow, so it's done once:
+    /// in the background after launch (see `warmUp()`), or on first use if that hasn't finished.
+    static let deviceCanScan: Bool = AVCaptureDevice.default(for: .video) != nil
+
+    /// Checks for a camera off the main thread, so the first tap on Add doesn't wait for it.
+    static func warmUp() {
+        DispatchQueue.global(qos: .utility).async {
+            _ = deviceCanScan
+        }
     }
 
     class var authorizationStatus: AVAuthorizationStatus {
