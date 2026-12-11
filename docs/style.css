@@ -80,7 +80,6 @@ h1 { font-size: clamp(38px, 5.4vw, 56px); line-height: 1.04; letter-spacing: -0.
 .lede { font-size: 20px; line-height: 1.5; color: var(--muted); margin: 0 0 32px; max-width: 32em; }
 .lede strong { color: var(--ink); font-weight: 600; }
 .store { white-space: nowrap; display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 22px; border-radius: 999px; background: var(--accent); color: var(--card); font-weight: 600; text-decoration: none; }
-.store.soon { background: var(--chip); color: var(--ink); cursor: default; }
 .aside { margin: 14px 0 0; font-size: 15px; color: var(--muted); }
 
 /* The live code card, drawn like the app's account card */
