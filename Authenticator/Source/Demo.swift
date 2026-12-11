@@ -142,7 +142,12 @@ final class DemoTokenStore: TokenStore {
     }
 
     func moveTokenFromIndex(_ origin: Int, toIndex destination: Int) throws {
+#if DEBUG
+        let persistentToken = persistentTokens.remove(at: origin)
+        persistentTokens.insert(persistentToken, at: destination)
+#else
         throw Error()
+#endif
     }
 
     func deletePersistentToken(_ persistentToken: PersistentToken) throws {

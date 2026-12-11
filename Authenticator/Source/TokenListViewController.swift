@@ -351,9 +351,16 @@ extension TokenListViewController {
     }
 
     override func tableView(_ tableView: UITableView, moveRowAt source: IndexPath, to destination: IndexPath) {
+        let moved = viewModel.rowModels[source.row]
         ignoreTableViewUpdates = true
         dispatchAction(.moveToken(fromIndex: source.row, toIndex: destination.row))
         ignoreTableViewUpdates = false
+        // The table has already moved the row on screen. If the move failed, the rows no longer match the accounts
+        // (a card can appear twice), so redraw them from the unchanged list once the drag has finished.
+        if viewModel.rowModels.indices.contains(destination.row),
+           !viewModel.rowModels[destination.row].hasSameIdentity(as: moved) {
+            DispatchQueue.main.async { tableView.reloadData() }
+        }
     }
 }
 
