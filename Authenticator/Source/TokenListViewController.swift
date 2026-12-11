@@ -28,6 +28,9 @@ import UIKit
 /// The home screen: a large title naming the current view, a row of view chips (All, tags and
 /// saved filters), and the tokens as cards. Adding a token lives in the bottom toolbar.
 class TokenListViewController: UITableViewController {
+    /// The width and text settings the header and footer were last measured for. Layout runs on every scroll frame,
+    /// so they're only measured again when one of these changes (or their content does, in `updateHeader()`).
+    private var measuredLayout: (width: CGFloat, textSize: UIContentSizeCategory, boldText: UILegibilityWeight)?
     let dispatchAction: (TokenList.Action) -> Void
     private let dispatchLibraryAction: (TokenLibraryAction) -> Void
     private var viewModel: TokenList.ViewModel
@@ -91,7 +94,14 @@ class TokenListViewController: UITableViewController {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        sizeTableViewAccessories()
+        // This runs on every scroll frame, so measuring only happens when the width or text settings change.
+        let layout = (width: tableView.bounds.width, textSize: traitCollection.preferredContentSizeCategory,
+                      boldText: traitCollection.legibilityWeight)
+        if measuredLayout?.width != layout.width || measuredLayout?.textSize != layout.textSize
+            || measuredLayout?.boldText != layout.boldText {
+            measuredLayout = layout
+            sizeTableViewAccessories()
+        }
     }
 
     override func viewWillDisappear(_ animated: Bool) {

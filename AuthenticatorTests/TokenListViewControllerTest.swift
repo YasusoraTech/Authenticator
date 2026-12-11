@@ -156,6 +156,55 @@ class TokenListViewControllerTest: XCTestCase {
             XCTAssert(cell, containsText: rowModel.name)
         }
     }
+
+    // MARK: Header and footer measured once rather than on every scroll frame
+
+    private func listController(rows: Int) -> TokenListViewController {
+        let tokens = mockPersistentTokens((0..<rows).map { ("Service \($0)", "user\($0)@example.com") })
+        let viewModel = tokenList.viewModel(with: tokens, at: displayTime, digitGroupSize: defaultDigitGroupSize,
+                                            canReorder: true, library: nil).viewModel
+        let controller = TokenListViewController(viewModel: viewModel, dispatchAction: { _ in }, dispatchLibraryAction: { _ in })
+        testWindow.rootViewController = controller
+        controller.view.layoutIfNeeded()
+        return controller
+    }
+
+    private func layOut(_ controller: TokenListViewController) {
+        controller.view.setNeedsLayout()
+        controller.view.layoutIfNeeded()
+    }
+
+    private func assertFitted(_ accessory: UIView?, in table: UITableView,
+                              file: StaticString = #filePath, line: UInt = #line) {
+        guard let accessory else { return XCTFail("Missing header or footer", file: file, line: line) }
+        let fitting = accessory.systemLayoutSizeFitting(CGSize(width: table.bounds.width, height: 0),
+                                                        withHorizontalFittingPriority: .required,
+                                                        verticalFittingPriority: .fittingSizeLevel)
+        XCTAssertEqual(accessory.frame.height, ceil(fitting.height), accuracy: 0.5, file: file, line: line)
+    }
+
+    // Test that changing the text size, or turning on Bold Text, while the app is open re-measures the empty state.
+    @available(iOS 17.0, *)
+    func testTextSettingChangesRemeasureLayout() {
+        let controller = listController(rows: 0)
+        let table: UITableView = controller.tableView
+        let footerHeight = table.tableFooterView?.frame.height ?? 0
+        assertFitted(table.tableFooterView, in: table)
+
+        controller.traitOverrides.preferredContentSizeCategory = .accessibilityExtraExtraExtraLarge
+        layOut(controller)
+        XCTAssertGreaterThan(table.tableFooterView?.frame.height ?? 0, footerHeight)
+        assertFitted(table.tableFooterView, in: table)
+
+        controller.traitOverrides.legibilityWeight = .bold
+        layOut(controller)
+        assertFitted(table.tableFooterView, in: table)
+
+        controller.traitOverrides.preferredContentSizeCategory = .extraSmall
+        layOut(controller)
+        XCTAssertLessThan(table.tableFooterView?.frame.height ?? 0, footerHeight)
+        assertFitted(table.tableFooterView, in: table)
+    }
 }
 
 func XCTAssert(_ cell: UITableViewCell, containsText expectedText: String,
