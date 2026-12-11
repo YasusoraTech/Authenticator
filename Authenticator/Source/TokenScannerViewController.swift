@@ -141,7 +141,17 @@ final class TokenScannerViewController: UIViewController, QRScannerDelegate {
         let settings = UIButton(configuration: configuration)
         settings.addTarget(self, action: #selector(editPermissions), for: .touchUpInside)
 
-        let content = UIStackView(arrangedSubviews: [icon, heading, message, settings])
+        // Typing the key doesn't need the camera, so it stays available without camera access.
+        var manualConfiguration = UIButton.Configuration.plain()
+        manualConfiguration.title = "Enter Setup Key"
+        manualConfiguration.image = UIImage(systemName: "keyboard")
+        manualConfiguration.imagePadding = 8
+        manualConfiguration.baseForegroundColor = .authenticatorAccent
+        let manual = UIButton(configuration: manualConfiguration)
+        manual.accessibilityLabel = "Manual token entry"
+        manual.addTarget(self, action: #selector(addTokenManually), for: .touchUpInside)
+
+        let content = UIStackView(arrangedSubviews: [icon, heading, message, settings, manual])
         content.axis = .vertical
         content.spacing = 14
         content.alignment = .center
@@ -152,6 +162,7 @@ final class TokenScannerViewController: UIViewController, QRScannerDelegate {
             content.leadingAnchor.constraint(equalTo: container.layoutMarginsGuide.leadingAnchor, constant: 12),
             content.trailingAnchor.constraint(equalTo: container.layoutMarginsGuide.trailingAnchor, constant: -12),
             settings.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
+            manual.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
         ])
         return container
     }
