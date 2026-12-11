@@ -4,7 +4,7 @@
 
 Key facts:
 
-- Status: coming soon to the App Store; not available to download yet.
+- Status: available on the App Store: https://apps.apple.com/app/offline-authenticator-2fa/id6845802200
 - Devices: iPhone and iPad with iOS or iPadOS 16 or later.
 - Adding accounts: scan a QR code, open an otpauth:// link, or type the details in. 6, 7 or 8 digits; SHA-1, SHA-256 or SHA-512.
 - Storage: the iOS Keychain on the device. Not synced through iCloud Keychain.
@@ -16,4 +16,5 @@ Key facts:
 
 - [Home page, features and FAQ](https://yasusora.com/authenticator/)
 - [Privacy policy](https://yasusora.com/authenticator/privacy.html)
+- [App Store](https://apps.apple.com/app/offline-authenticator-2fa/id6845802200)
 - [Source code](https://github.com/YasusoraTech/Authenticator)
