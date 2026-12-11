@@ -205,6 +205,37 @@ class TokenListViewControllerTest: XCTestCase {
         XCTAssertLessThan(table.tableFooterView?.frame.height ?? 0, footerHeight)
         assertFitted(table.tableFooterView, in: table)
     }
+
+    // Test that a move the store refuses redraws the rows, so the table doesn't show a card twice, and that a
+    // move that succeeds doesn't.
+    func testFailedMoveRedrawsRows() {
+        let tokens = mockPersistentTokens([("A", "a"), ("B", "b"), ("C", "c")])
+        func viewModel(_ tokens: [PersistentToken]) -> TokenList.ViewModel {
+            tokenList.viewModel(with: tokens, at: displayTime, digitGroupSize: defaultDigitGroupSize,
+                                canReorder: true, library: nil).viewModel
+        }
+        var storeAcceptsMoves = false
+        var controller: TokenListViewController!
+        controller = TokenListViewController(viewModel: viewModel(tokens), dispatchAction: { action in
+            guard storeAcceptsMoves, case let .moveToken(from, to) = action else { return }
+            var moved = tokens
+            moved.insert(moved.remove(at: from), at: to)
+            controller.update(with: viewModel(moved))
+        }, dispatchLibraryAction: { _ in })
+        let table = MockTableView()
+        controller.tableView = table
+        testWindow.rootViewController = controller
+
+        func reloadsAfterMoving() -> Int {
+            let before = table.reloadDataCount
+            controller.tableView(table, moveRowAt: IndexPath(row: 0, section: 0), to: IndexPath(row: 2, section: 0))
+            RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+            return table.reloadDataCount - before
+        }
+        XCTAssertEqual(reloadsAfterMoving(), 1)
+        storeAcceptsMoves = true
+        XCTAssertEqual(reloadsAfterMoving(), 0)
+    }
 }
 
 func XCTAssert(_ cell: UITableViewCell, containsText expectedText: String,
