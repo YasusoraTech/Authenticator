@@ -57,9 +57,12 @@ final class EmptyStateView: UIView {
         insetsLayoutMarginsFromSafeArea = false
         content.translatesAutoresizingMaskIntoConstraints = false
         addSubview(content)
+        // Below required: the table first installs this footer at zero height, before it is measured and resized.
+        let contentBottom = content.bottomAnchor.constraint(equalTo: layoutMarginsGuide.bottomAnchor)
+        contentBottom.priority = .required - 1
         NSLayoutConstraint.activate([
             content.topAnchor.constraint(equalTo: layoutMarginsGuide.topAnchor),
-            content.bottomAnchor.constraint(equalTo: layoutMarginsGuide.bottomAnchor),
+            contentBottom,
             content.leadingAnchor.constraint(equalTo: layoutMarginsGuide.leadingAnchor),
             content.trailingAnchor.constraint(equalTo: layoutMarginsGuide.trailingAnchor),
         ])

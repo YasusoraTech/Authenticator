@@ -46,12 +46,15 @@ final class ViewChipBar: UIView {
         stack.translatesAutoresizingMaskIntoConstraints = false
         scrollView.addSubview(stack)
         let content = scrollView.contentLayoutGuide
+        // Below required: the table first installs this header at zero height, before it is measured and resized.
+        let scrollBottom = scrollView.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -8)
+        scrollBottom.priority = .required - 1
         NSLayoutConstraint.activate([
             // The safe area keeps the chips clear of side strips, such as iPhone Duo's when closed.
             scrollView.leadingAnchor.constraint(equalTo: safeAreaLayoutGuide.leadingAnchor),
             scrollView.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor),
             scrollView.topAnchor.constraint(equalTo: topAnchor, constant: 4),
-            scrollView.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -8),
+            scrollBottom,
             stack.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 16),
             stack.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -16),
             stack.topAnchor.constraint(equalTo: content.topAnchor),
