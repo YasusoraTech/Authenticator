@@ -62,11 +62,13 @@ extension UITableView {
         if changesNeedAnimations {
             beginUpdates()
             for change in changes {
+                // Fade rather than .automatic: when every row is replaced, such as switching between tags with no
+                // accounts in common, .automatic slides rows sideways, which looks like navigating to another screen.
                 switch change {
                 case let .insert(indexPath):
-                    insertRows(at: [indexPath], with: .automatic)
+                    insertRows(at: [indexPath], with: .fade)
                 case let .delete(indexPath):
-                    deleteRows(at: [indexPath], with: .automatic)
+                    deleteRows(at: [indexPath], with: .fade)
                 case .update:
                     break
                 }
