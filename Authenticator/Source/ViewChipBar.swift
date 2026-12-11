@@ -47,8 +47,9 @@ final class ViewChipBar: UIView {
         scrollView.addSubview(stack)
         let content = scrollView.contentLayoutGuide
         NSLayoutConstraint.activate([
-            scrollView.leadingAnchor.constraint(equalTo: leadingAnchor),
-            scrollView.trailingAnchor.constraint(equalTo: trailingAnchor),
+            // The safe area keeps the chips clear of side strips, such as iPhone Duo's when closed.
+            scrollView.leadingAnchor.constraint(equalTo: safeAreaLayoutGuide.leadingAnchor),
+            scrollView.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor),
             scrollView.topAnchor.constraint(equalTo: topAnchor, constant: 4),
             scrollView.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -8),
             stack.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 16),

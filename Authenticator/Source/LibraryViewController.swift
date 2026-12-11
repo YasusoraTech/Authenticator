@@ -29,7 +29,15 @@ import UIKit
 /// The Settings screen, pushed from the gear on Accounts: switch views, manage tags and saved filters,
 /// make or restore an encrypted backup, and change preferences. Editors and info pages open inside the
 /// same navigation stack.
+///
+/// In regular width (iPad, and iPhone Duo open) the views (All Accounts, tags and saved filters) live in an
+/// always-visible sidebar instead, made by the same class in `.sidebar` mode, and Settings leaves them out.
 final class LibraryViewController: UITableViewController {
+    enum Mode {
+        case settings
+        case sidebar
+    }
+
     private enum Destination {
         case library(TokenLibraryAction)
         case info(Info)
@@ -61,22 +69,52 @@ final class LibraryViewController: UITableViewController {
         let rows: [Row]
     }
 
+    private let mode: Mode
     private var sections: [Section] = []
+    /// Whether `sections` includes the views, and whether it includes the settings.
+    private var builtParts: (views: Bool, settings: Bool)?
     private var library: TokenLibrary
     private var selection: TokenSelection
     private var digitGroupSize: Int
     private var appLock: AppLockSetting?
     private let onSelect: (TokenLibraryAction) -> Void
 
-    init(library: TokenLibrary, selection: TokenSelection, digitGroupSize: Int, appLock: AppLockSetting?,
-         onSelect: @escaping (TokenLibraryAction) -> Void) {
+    init(mode: Mode = .settings, library: TokenLibrary, selection: TokenSelection, digitGroupSize: Int,
+         appLock: AppLockSetting?, onSelect: @escaping (TokenLibraryAction) -> Void) {
+        self.mode = mode
         self.onSelect = onSelect
         self.library = library
         self.selection = selection
         self.digitGroupSize = digitGroupSize
         self.appLock = appLock
         super.init(style: .insetGrouped)
-        sections = Self.sections(library: library, selection: selection, appLock: appLock)
+        rebuildSections()
+    }
+
+    /// The parts this screen shows now. Settings leaves out the views while the sidebar shows them, which is
+    /// whenever the width is regular.
+    private var parts: (views: Bool, settings: Bool) {
+        switch mode {
+        case .sidebar:
+            return (views: true, settings: false)
+        case .settings:
+            return (views: traitCollection.horizontalSizeClass != .regular, settings: true)
+        }
+    }
+
+    private func rebuildSections() {
+        let parts = parts
+        builtParts = parts
+        sections = Self.sections(library: library, selection: selection, appLock: appLock, parts: parts)
+    }
+
+    override func viewWillLayoutSubviews() {
+        super.viewWillLayoutSubviews()
+        // Folding or unfolding, or resizing in Split View, can show or hide the sidebar.
+        if let builtParts, builtParts != parts {
+            rebuildSections()
+            tableView.reloadData()
+        }
     }
 
     /// Refreshes the rows after the library, the current view or a setting changes.
@@ -92,13 +130,14 @@ final class LibraryViewController: UITableViewController {
         }
         self.library = library
         self.selection = selection
-        sections = Self.sections(library: library, selection: selection, appLock: appLock)
         self.digitGroupSize = digitGroupSize
         self.appLock = appLock
+        rebuildSections()
         if isViewLoaded { tableView.reloadData() }
     }
 
-    private static func sections(library: TokenLibrary, selection: TokenSelection, appLock: AppLockSetting?) -> [Section] {
+    private static func sections(library: TokenLibrary, selection: TokenSelection, appLock: AppLockSetting?,
+                                 parts: (views: Bool, settings: Bool)) -> [Section] {
         let tags = library.tags.map { tag in
             Row(title: tag.name, image: "number", destination: .library(.select(.tag(tag.id))),
                 selected: selection == .tag(tag.id), tint: .tag(tag.colorKey), management: [
@@ -115,19 +154,14 @@ final class LibraryViewController: UITableViewController {
                 ])
         }
         let defaultView = library.views.first { $0.selection == library.startingView }?.title
-        var result: [Section] = [
-            Section(title: nil, rows: [
-                Row(title: "All Accounts", image: "square.grid.2x2", destination: .library(.select(.all)),
-                    selected: selection == .all),
-            ]),
-            Section(title: "Tags", rows: tags + [
-                Row(title: "New Tag", image: "plus", destination: .library(.editTag(nil))),
-            ]),
-            Section(title: "Saved Filters",
-                    footer: library.tags.isEmpty ? "Create a tag first." : nil,
-                    rows: filters + (library.tags.isEmpty ? [] : [
-                        Row(title: "New Filter", image: "plus", destination: .library(.editFilter(nil)))
-                    ])),
+        var result: [Section] = []
+        if parts.views {
+            result += viewSections(library: library, selection: selection, tags: tags, filters: filters)
+        }
+        guard parts.settings else {
+            return result
+        }
+        result += [
             Section(title: "Backup",
                     footer: "One file with your accounts, tags and filters, locked with a passphrase.",
                     rows: [
@@ -153,6 +187,24 @@ final class LibraryViewController: UITableViewController {
         return result
     }
 
+    private static func viewSections(library: TokenLibrary, selection: TokenSelection, tags: [Row],
+                                     filters: [Row]) -> [Section] {
+        [
+            Section(title: nil, rows: [
+                Row(title: "All Accounts", image: "square.grid.2x2", destination: .library(.select(.all)),
+                    selected: selection == .all),
+            ]),
+            Section(title: "Tags", rows: tags + [
+                Row(title: "New Tag", image: "plus", destination: .library(.editTag(nil))),
+            ]),
+            Section(title: "Saved Filters",
+                    footer: library.tags.isEmpty ? "Create a tag first." : nil,
+                    rows: filters + (library.tags.isEmpty ? [] : [
+                        Row(title: "New Filter", image: "plus", destination: .library(.editFilter(nil)))
+                    ])),
+        ]
+    }
+
     @available(*, unavailable)
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
@@ -160,20 +212,28 @@ final class LibraryViewController: UITableViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = "Settings"
         view.tintColor = .authenticatorAccent
         tableView.backgroundColor = .canvas
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "LibraryRow")
-        tableView.accessibilityIdentifier = "settings"
-        navigationItem.largeTitleDisplayMode = .never
+        switch mode {
+        case .settings:
+            title = "Settings"
+            tableView.accessibilityIdentifier = "settings"
+            navigationItem.largeTitleDisplayMode = .never
+        case .sidebar:
+            title = "Views"
+            tableView.accessibilityIdentifier = "sidebar"
+            navigationItem.largeTitleDisplayMode = .always
+        }
     }
 
     private func select(_ destination: Destination) {
         switch destination {
         case .library(let action):
             onSelect(action)
-            // Picking a view goes back to the accounts it shows; everything else opens on top of Settings.
-            if case .select = action {
+            // Picking a view in Settings goes back to the accounts it shows; everything else opens on top of
+            // Settings. The sidebar stays next to the accounts, so there is nothing to go back from.
+            if case .select = action, mode == .settings {
                 navigationController?.popToRootViewController(animated: true)
             }
         case .info(let info):
@@ -278,7 +338,7 @@ extension LibraryViewController {
         if case .library(.editTag(nil)) = row.destination { content.textProperties.color = .authenticatorAccent }
         if case .library(.editFilter(nil)) = row.destination { content.textProperties.color = .authenticatorAccent }
         cell.contentConfiguration = content
-        cell.backgroundColor = .card
+        cell.backgroundColor = mode == .sidebar && row.selected ? .selectedView : .card
         cell.accessoryView = makeAccessory(for: row)
         cell.accessoryType = row.value != nil ? .disclosureIndicator : .none
         cell.accessibilityTraits = row.selected ? [.selected, .button] : .button

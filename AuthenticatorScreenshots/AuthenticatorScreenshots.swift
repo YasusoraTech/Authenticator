@@ -23,6 +23,7 @@
 //  SOFTWARE.
 //
 
+import UniformTypeIdentifiers
 import XCTest
 
 @MainActor
@@ -69,10 +70,16 @@ class AuthenticatorScreenshots: XCTestCase {
     /// App Store screenshots for the App Store Connect tool: full resolution, real status bar, saved into the
     /// project's AppStore/screenshots/en-US as `<n>-<screen>-<pixel width>.png`. Runs only from the
     /// "Authenticator App Store Screenshots" scheme, which sets APPSTORE_SCREENSHOTS, so ordinary test runs
-    /// don't rewrite the images. Run it on the iPhone 18 Pro and iPhone 18 Pro Max simulators.
+    /// don't rewrite the images. Run it on the iPhone 18 Pro and iPhone 18 Pro Max simulators, and on
+    /// iPhone Duo closed and open (set the pose in Xcode's Device Hub; a test can't fold it), and on the
+    /// 13-inch iPad Pro, where it turns the iPad to landscape.
     func testAppStoreScreenshots() throws {
         guard ProcessInfo.processInfo.environment["APPSTORE_SCREENSHOTS"] != nil else {
             throw XCTSkip("Run from the \"Authenticator App Store Screenshots\" scheme to save App Store screenshots.")
+        }
+        // On iPad, landscape shows the sidebar next to a wide list.
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            XCUIDevice.shared.orientation = .landscapeLeft
         }
         let app = demoApp()
         let lightArguments = app.launchArguments
@@ -94,14 +101,16 @@ class AuthenticatorScreenshots: XCTestCase {
         try saveAppStoreScreenshot("3-scan")
 
         app.buttons["Manual token entry"].tap()
-        app.tables.staticTexts["Tags"].tap()
-        app.tables.staticTexts["Personal"].tap()
+        // In regular width the sidebar also lists "Tags" and "Personal", so look only outside it.
+        let forms = app.tables.matching(NSPredicate(format: "identifier != %@", "sidebar"))
+        forms.cells.staticTexts["Tags"].tap()
+        forms.cells.staticTexts["Personal"].tap()
         app.navigationBars["Tags"].buttons["Done"].tap()
         XCTAssertTrue(app.navigationBars["Add Token"].waitForExistence(timeout: 5))
         try saveAppStoreScreenshot("4-add")
 
         relaunch(app)
-        app.navigationBars.buttons["Settings"].tap()
+        app.buttons["Settings"].firstMatch.tap()
         XCTAssertTrue(app.tables["settings"].waitForExistence(timeout: 5))
         try saveAppStoreScreenshot("5-settings")
     }
@@ -114,7 +123,13 @@ class AuthenticatorScreenshots: XCTestCase {
     private func saveAppStoreScreenshot(_ name: String) throws {
         // Let animations finish and scroll bars fade.
         sleep(2)
-        let png = XCUIScreen.main.screenshot().pngRepresentation
+        // iPhone Duo has two screens and the unused one captures as solid black,
+        // which compresses far smaller than a real screen.
+        let screenshot = try XCTUnwrap(XCUIScreen.screens
+            .map { $0.screenshot() }
+            .max { $0.pngRepresentation.count < $1.pngRepresentation.count })
+        let window = XCUIApplication().windows.firstMatch.frame
+        let png = try Self.appStoreSized(screenshot, landscape: window.width > window.height)
         let width = try XCTUnwrap(UIImage(data: png)?.cgImage?.width)
         let folder = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
@@ -122,6 +137,39 @@ class AuthenticatorScreenshots: XCTestCase {
             .appendingPathComponent("AppStore/screenshots/en-US")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try png.write(to: folder.appendingPathComponent("\(name)-\(width).png"))
+    }
+
+    /// Landscape captures come out sideways: turn them upright. The open iPhone Duo also captures a pixel short of
+    /// Apple's 2853x2007, so it's scaled to that. Other screens are saved as captured.
+    private static func appStoreSized(_ screenshot: XCUIScreenshot, landscape: Bool) throws -> Data {
+        let cgImage = try XCTUnwrap(screenshot.image.cgImage)
+        let sideways = landscape && cgImage.width < cgImage.height
+        let duoShort = min(cgImage.width, cgImage.height) == 2006
+        guard sideways || duoShort else { return screenshot.pngRepresentation }
+        let upright = sideways ? CGSize(width: cgImage.height, height: cgImage.width)
+                               : CGSize(width: cgImage.width, height: cgImage.height)
+        let wide = upright.width > upright.height
+        let size = !duoShort ? upright : wide ? CGSize(width: 2853, height: 2007) : CGSize(width: 2007, height: 2853)
+        // Turned left (iPad in these tests), the capture needs a turn the other way.
+        let turn: UIImage.Orientation = XCUIDevice.shared.orientation == .landscapeLeft ? .left : .right
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let rendered = try XCTUnwrap(UIGraphicsImageRenderer(size: size, format: format).image { _ in
+            UIImage(cgImage: cgImage, scale: 1, orientation: sideways ? turn : .up)
+                .draw(in: CGRect(origin: .zero, size: size))
+        }.cgImage)
+        // App Store Connect rejects PNGs with an alpha channel.
+        let opaque = try XCTUnwrap(CGContext(
+            data: nil, width: rendered.width, height: rendered.height, bitsPerComponent: 8, bytesPerRow: 0,
+            space: try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)),
+            bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+        opaque.draw(rendered, in: CGRect(x: 0, y: 0, width: rendered.width, height: rendered.height))
+        let data = NSMutableData()
+        let destination = try XCTUnwrap(
+            CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil))
+        CGImageDestinationAddImage(destination, try XCTUnwrap(opaque.makeImage()), nil)
+        XCTAssertTrue(CGImageDestinationFinalize(destination))
+        return data as Data
     }
 
     func testSettingsNavigationAndCounterCode() {
@@ -149,7 +197,7 @@ class AuthenticatorScreenshots: XCTestCase {
         XCTAssertTrue(app.navigationBars["Shared accounts"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Dropbox, Tags: Studio"].exists)
 
-        app.navigationBars.buttons["Settings"].tap()
+        app.buttons["Settings"].firstMatch.tap()
         let settings = app.tables["settings"]
         let export = settings.staticTexts["Save Backup…"]
         XCTAssertTrue(settings.waitForExistence(timeout: 5))
@@ -255,6 +303,12 @@ class AuthenticatorScreenshots: XCTestCase {
     }
 
     private func selectView(_ title: String, in app: XCUIApplication) {
+        // In regular width (iPad, iPhone Duo open) the views are in the sidebar instead of the chip row.
+        let sidebar = app.tables["sidebar"]
+        if sidebar.exists {
+            sidebar.cells.staticTexts[title].tap()
+            return
+        }
         let chip = app.scrollViews.buttons[title]
         XCTAssertTrue(chip.waitForExistence(timeout: 5))
         // The chip row scrolls with the list, so bring it back on screen first.

@@ -54,6 +54,8 @@ extension UIColor {
     static let cardBorder = dynamic(light: 0xE3E1DA, dark: 0x2A2B33)
     /// Unselected chips and secondary fills.
     static let chip = dynamic(light: 0xE6E4DD, dark: 0x23242B)
+    /// The background of the current view's row in the sidebar (the website's --accent-soft).
+    static let selectedView = dynamic(light: 0xE2E3FA, dark: 0x262844)
 
     /// The code digits.
     static let code = dynamic(light: 0x16171C, dark: 0xF4F4F6)

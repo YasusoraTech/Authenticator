@@ -3,7 +3,7 @@
 [![CI status](https://github.com/YasusoraTech/Authenticator/actions/workflows/test.yml/badge.svg)](https://github.com/YasusoraTech/Authenticator/actions/workflows/test.yml)
 [![MIT License](https://img.shields.io/badge/license-mit-blue.svg?style=flat)](LICENSE.txt)
 
-A two-factor authentication app for iPhone, for iOS 16 or later. It makes the one-time sign-in codes that websites ask for, and keeps your accounts on your device. See the [landing page](docs/index.html) and the [privacy policy](docs/privacy.html).
+A two-factor authentication app for iPhone and iPad, for iOS 16 or later. It makes the one-time sign-in codes that websites ask for, and keeps your accounts on your device. See the [landing page](docs/index.html) and the [privacy policy](docs/privacy.html).
 
 - Add accounts with a QR code, an `otpauth://` link, or by typing in the details.
 - Accounts are stored in the iOS keychain and are not synced through iCloud.

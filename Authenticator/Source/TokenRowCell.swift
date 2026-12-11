@@ -28,6 +28,8 @@ import UIKit
 /// A token shown as a card: a monogram and account name on top, the code in large monospaced
 /// digits, optional tag pills, and a countdown bar that drains along the bottom edge.
 final class TokenRowCell: UITableViewCell {
+    private static let maximumCardWidth: CGFloat = 680
+
     var dispatchAction: ((TokenRowModel.Action) -> Void)?
     /// Builds the long-press menu for this card.
     var menuProvider: (() -> UIMenu?)?
@@ -192,9 +194,15 @@ final class TokenRowCell: UITableViewCell {
         card.addSubview(primaryButton)
 
         let margins = contentView.safeAreaLayoutGuide
+        let fullWidth = card.widthAnchor.constraint(equalTo: margins.widthAnchor, constant: -32)
+        fullWidth.priority = .defaultHigh
         NSLayoutConstraint.activate([
-            card.leadingAnchor.constraint(equalTo: margins.leadingAnchor, constant: 16),
-            card.trailingAnchor.constraint(equalTo: margins.trailingAnchor, constant: -16),
+            // On wide screens the cards form a centered column instead of stretching edge to edge.
+            card.leadingAnchor.constraint(greaterThanOrEqualTo: margins.leadingAnchor, constant: 16),
+            card.trailingAnchor.constraint(lessThanOrEqualTo: margins.trailingAnchor, constant: -16),
+            card.centerXAnchor.constraint(equalTo: margins.centerXAnchor),
+            card.widthAnchor.constraint(lessThanOrEqualToConstant: Self.maximumCardWidth),
+            fullWidth,
             card.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 6),
             card.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -6),
 

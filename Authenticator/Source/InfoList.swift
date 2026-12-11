@@ -41,7 +41,7 @@ struct InfoList {
     }
 
     var viewModel: ViewModel {
-        let backupDescription = "Accounts are included in encrypted Mac or PC backups of your iPhone. You can also save a backup file from Settings."
+        let backupDescription = "Accounts are included in encrypted Mac or PC backups of your \(Info.deviceName). You can also save a backup file from Settings."
         return ViewModel(title: "About", rowModels: [
             RowModel(title: "Display Options",
                      description: "",

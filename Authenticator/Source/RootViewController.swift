@@ -102,7 +102,11 @@ class RootViewController: AuthenticatorNavigationController {
         // If there is currently no modal, create one.
         guard let navController = modalNavController else {
             let navController = AuthenticatorNavigationController()
-            navController.modalPresentationStyle = .fullScreen
+            // On iPad and iPhone Duo open, a centred sheet instead of filling the whole screen. It can't be
+            // swiped away, because closing goes through the form's own Cancel and Done buttons.
+            let regular = traitCollection.horizontalSizeClass == .regular
+            navController.modalPresentationStyle = regular ? .formSheet : .fullScreen
+            navController.isModalInPresentation = regular
             navController.delegate = self
             navController.setViewControllers(viewControllersToPresent, animated: false)
             present(navController, animated: true)
@@ -156,6 +160,11 @@ private func reify<ViewController: ModelBasedViewController>(_ existingViewContr
 }
 
 extension RootViewController {
+    /// Shows or hides the row of view chips; hidden while the sidebar lists the views.
+    func setShowsViewChips(_ shows: Bool) {
+        tokenListViewController.showsViewChips = shows
+    }
+
     func updateLibrary(_ library: TokenLibrary, selection: TokenSelection, digitGroupSize: Int, appLock: AppLockSetting?) {
         tokenListViewController.updateLibrary(library, selection: selection, digitGroupSize: digitGroupSize, appLock: appLock)
     }

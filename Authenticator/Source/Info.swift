@@ -41,18 +41,22 @@ struct Info {
     private let title: String
     private let blocks: [Block]
 
+    /// "iPhone" or "iPad", for text that names the device. Set at launch from `UIDevice.current.model`.
+    static var deviceName = "iPhone"
+
     static func backupInfo() -> Info {
-        Info(title: "Backups", blocks: [
-            .text("There are two ways to keep a copy of your accounts: a backup file from this app, or an encrypted backup of your iPhone on a Mac or PC. Use either to move to a new phone or to recover if you lose this one."),
+        let device = deviceName
+        return Info(title: "Backups", blocks: [
+            .text("There are two ways to keep a copy of your accounts: a backup file from this app, or an encrypted backup of your \(device) on a Mac or PC. Use either to move to a new \(device) or to recover if you lose this one."),
             .heading("Backup file"),
             .text("A backup file holds your accounts, tags and saved filters, locked with a passphrase. Open **Settings**, tap **Save Backup**, choose a passphrase, then pick where to save the file."),
             .text("To restore it, open **Settings**, tap **Restore Backup**, pick the file and enter its passphrase. Nothing already in the app is deleted."),
-            .heading("Encrypted iPhone backup"),
-            .text("Back up your iPhone with Finder on a Mac, or the Apple Devices app on a PC, with **Encrypt local backup** turned on. Restoring that backup onto a new iPhone brings your accounts back."),
+            .heading("Encrypted \(device) backup"),
+            .text("Back up your \(device) with Finder on a Mac, or the Apple Devices app on a PC, with **Encrypt local backup** turned on. Restoring that backup onto a new \(device) brings your accounts back."),
             .heading("Keep in mind"),
             .bullets([
                 "Your accounts aren’t synced with iCloud Keychain, so they don’t appear on your other devices.",
-                "iCloud backups and unencrypted Mac or PC backups only bring your accounts back on this same iPhone.",
+                "iCloud backups and unencrypted Mac or PC backups only bring your accounts back on this same \(device).",
                 "A forgotten passphrase can’t be recovered, and without it the backup can’t be opened.",
                 "Anyone with the file and the passphrase can get your codes. Keep them apart.",
                 "Also keep the recovery codes each website gives you when you turn on two-factor login.",

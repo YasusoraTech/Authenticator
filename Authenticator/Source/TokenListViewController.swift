@@ -36,6 +36,12 @@ class TokenListViewController: UITableViewController {
     private var digitGroupSize = 2
     private var appLock: AppLockSetting?
     private var selection: TokenSelection = .all
+    /// False while the sidebar lists the views (regular width), so the chip row would repeat it.
+    var showsViewChips = true {
+        didSet {
+            if isViewLoaded, showsViewChips != oldValue { updateHeader() }
+        }
+    }
 
     private let searchController = UISearchController(searchResultsController: nil)
     private let chipBar = ViewChipBar()
@@ -262,7 +268,7 @@ extension TokenListViewController {
         let hasViews = !library.tags.isEmpty || !library.filters.isEmpty
         chipBar.update(library: library, selection: selection)
         // With no tags or saved filters, the row would only hold "All", so leave it out.
-        let showsChips = hasViews
+        let showsChips = hasViews && showsViewChips
         if showsChips, tableView.tableHeaderView !== chipBar {
             tableView.tableHeaderView = chipBar
         } else if !showsChips, tableView.tableHeaderView != nil {

@@ -46,7 +46,10 @@ class AppController {
             guard let self else {
                 return nil
             }
-            return self.topViewController(presentedFrom: self.rootViewController)
+            let top = self.topViewController(presentedFrom: self.rootViewController)
+            // With nothing presented, use the accounts' navigation controller, so editors opened from
+            // Settings push onto it.
+            return top === self.container ? self.view : top
         },
         didChange: { [weak self] in self?.updateView() }
     )
@@ -59,6 +62,15 @@ class AppController {
         controller.updateLibrary(store.library, selection: libraryControls.selection, digitGroupSize: settings.digitGroupSize,
                                  appLock: appLock.setting)
         return controller
+    }()
+    private lazy var container: SplitLayoutViewController = {
+        let sidebar = LibraryViewController(
+            mode: .sidebar, library: store.library, selection: libraryControls.selection,
+            digitGroupSize: settings.digitGroupSize, appLock: appLock.setting
+        ) { [weak self] action in
+            self?.libraryControls.handle(action)
+        }
+        return SplitLayoutViewController(main: view, sidebar: sidebar)
     }()
     private var refreshTimer: Timer? {
         willSet {
@@ -100,6 +112,8 @@ class AppController {
         view.update(with: model)
         view.updateLibrary(store.library, selection: libraryControls.selection, digitGroupSize: settings.digitGroupSize,
                            appLock: appLock.setting)
+        container.updateSidebar(library: store.library, selection: libraryControls.selection,
+                                digitGroupSize: settings.digitGroupSize, appLock: appLock.setting)
     }
 
     private func currentViewModel() -> Root.ViewModel {
@@ -237,7 +251,7 @@ class AppController {
     // MARK: - Public
 
     var rootViewController: UIViewController {
-        return view
+        return container
     }
 
     func addTokenFromURL(_ token: Token) {
