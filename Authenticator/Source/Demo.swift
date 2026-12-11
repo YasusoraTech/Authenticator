@@ -50,7 +50,18 @@ extension CommandLine {
 final class DemoTokenStore: TokenStore {
     private(set) var library = TokenLibrary()
 #if DEBUG
-    private(set) var persistentTokens = demoTokens.map(PersistentToken.init(demoToken:))
+    private(set) var persistentTokens = (demoTokens + extraDemoTokens).map(PersistentToken.init(demoToken:))
+
+    /// Launch with `--demo --demo-many` to get a list long enough to scroll. Not used for screenshots.
+    private static var extraDemoTokens: [Token] {
+        guard CommandLine.arguments.contains("--demo-many") else { return [] }
+        let issuers = ["Amazon", "Apple", "Atlassian", "AWS", "Bitwarden", "Cloudflare", "Coinbase", "Discord",
+                       "DigitalOcean", "Figma", "GitLab", "Heroku", "Linear", "Microsoft", "Notion", "PayPal",
+                       "Reddit", "Slack", "Stripe", "Twitch"]
+        return issuers.enumerated().map { index, issuer in
+            Token(name: "john.appleseed", issuer: issuer, factor: .timer(period: 30), secret: Data("\(issuer)\(index)".utf8))
+        }
+    }
 #else
     let persistentTokens: [PersistentToken] = []
 #endif
@@ -164,9 +175,9 @@ final class DemoTokenStore: TokenStore {
 }
 
 private extension Token {
-    init(name: String = "", issuer: String = "", factor: Generator.Factor) {
+    init(name: String = "", issuer: String = "", factor: Generator.Factor, secret: Data = Data()) {
         // swiftlint:disable:next force_try
-        let generator = try! Generator(factor: factor, secret: Data(), algorithm: .sha1, digits: 6)
+        let generator = try! Generator(factor: factor, secret: secret, algorithm: .sha1, digits: 6)
         self.init(name: name, issuer: issuer, generator: generator)
     }
 }
