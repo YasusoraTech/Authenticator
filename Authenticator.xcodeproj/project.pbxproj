@@ -82,6 +82,7 @@
 		C9EB44901C52AE4500ACFA87 /* AppController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9EB448F1C52AE4500ACFA87 /* AppController.swift */; };
 		C9F7A8611C4D90B50082E5AE /* TokenStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9F7A8601C4D90B50082E5AE /* TokenStore.swift */; };
 		CC46C4731DB3040300EB4605 /* TokenListTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC46C4721DB3040300EB4605 /* TokenListTests.swift */; };
+		A1C0DE0000000000000000B1 /* CountdownBarViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000000F1 /* CountdownBarViewTests.swift */; };
 		CC471EEB1DC027A6006858AC /* TokenListViewControllerTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC471EEA1DC027A6006858AC /* TokenListViewControllerTest.swift */; };
 		CC471EED1DC1377F006858AC /* MockTableView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC471EEC1DC1377F006858AC /* MockTableView.swift */; };
 		CCC409761DB28BFE000A050D /* TableDiffTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCC409751DB28BFE000A050D /* TableDiffTests.swift */; };
@@ -204,6 +205,7 @@
 		C9EB448D1C52A74200ACFA87 /* Component.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Component.swift; sourceTree = "<group>"; };
 		C9EB448F1C52AE4500ACFA87 /* AppController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppController.swift; sourceTree = "<group>"; };
 		C9F7A8601C4D90B50082E5AE /* TokenStore.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TokenStore.swift; sourceTree = "<group>"; };
+		A1C0DE0000000000000000F1 /* CountdownBarViewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CountdownBarViewTests.swift; sourceTree = "<group>"; };
 		CC46C4721DB3040300EB4605 /* TokenListTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TokenListTests.swift; sourceTree = "<group>"; };
 		CC471EEA1DC027A6006858AC /* TokenListViewControllerTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TokenListViewControllerTest.swift; sourceTree = "<group>"; };
 		CC471EEC1DC1377F006858AC /* MockTableView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MockTableView.swift; sourceTree = "<group>"; };
@@ -428,6 +430,7 @@
 				C9A1C1CD1E6CDBFB009E65D6 /* RootTests.swift */,
 				CCC409751DB28BFE000A050D /* TableDiffTests.swift */,
 				CC46C4721DB3040300EB4605 /* TokenListTests.swift */,
+				A1C0DE0000000000000000F1 /* CountdownBarViewTests.swift */,
 				CC471EEA1DC027A6006858AC /* TokenListViewControllerTest.swift */,
 				C9E3FB9B1E2860DD00EFA8BB /* TokenScannerTests.swift */,
 				CC471EEC1DC1377F006858AC /* MockTableView.swift */,
@@ -746,6 +749,7 @@
 				A04126321208300200000012 /* TokenEntryFormSecretTests.swift in Sources */,
 				C9A1C1CE1E6CDBFB009E65D6 /* RootTests.swift in Sources */,
 				CC46C4731DB3040300EB4605 /* TokenListTests.swift in Sources */,
+				A1C0DE0000000000000000B1 /* CountdownBarViewTests.swift in Sources */,
 			);
 		};
 		C9A262C91E170BD4004E6CEB /* Sources */ = {
