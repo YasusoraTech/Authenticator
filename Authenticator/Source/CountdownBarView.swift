@@ -61,6 +61,23 @@ final class CountdownBarView: UIView {
             self.layer.addSublayer(layer)
         }
         updateColors()
+        // Running animations are stripped when the app moves to the background or the bar leaves the window (e.g.
+        // under a full-screen modal), which would leave the bar at its empty resting state. Restart the countdown
+        // when it's back on screen.
+        NotificationCenter.default.addObserver(self, selector: #selector(restoreAnimation),
+                                               name: UIScene.willEnterForegroundNotification, object: nil)
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        restoreAnimation()
+    }
+
+    @objc private func restoreAnimation() {
+        guard window != nil, let viewModel, fill.animation(forKey: "countdown") == nil else {
+            return
+        }
+        update(with: viewModel)
     }
 
     override func layoutSubviews() {
@@ -78,55 +95,77 @@ final class CountdownBarView: UIView {
 
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
-        if traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) {
-            updateColors()
-            if let viewModel { update(with: viewModel) }
+        // Opening a menu reports a color appearance change even though these colors stay the same. Only restart the
+        // countdown when they actually changed (e.g. switching to dark mode), so the bar doesn't jump or flash.
+        guard traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection),
+              accent != appliedColors?.accent || expiring != appliedColors?.expiring else {
+            return
         }
+        updateColors()
+        if let viewModel { update(with: viewModel) }
     }
 
     private var accent: CGColor { UIColor.authenticatorAccent.resolvedColor(with: traitCollection).cgColor }
     private var expiring: CGColor { UIColor.expiring.resolvedColor(with: traitCollection).cgColor }
+    /// The colors the bar is currently drawn with.
+    private var appliedColors: (accent: CGColor, expiring: CGColor)?
 
     private func updateColors() {
-        track.strokeColor = UIColor.authenticatorAccent.resolvedColor(with: traitCollection)
-            .withAlphaComponent(0.14).cgColor
-        fill.strokeColor = accent
+        withoutImplicitAnimations {
+            track.strokeColor = UIColor.authenticatorAccent.resolvedColor(with: traitCollection)
+                .withAlphaComponent(0.14).cgColor
+            fill.strokeColor = accent
+        }
+    }
+
+    /// Sets layer properties without Core Animation's implicit fades, which would briefly show the bar's resting
+    /// state (empty, in the expiring color) over the countdown.
+    private func withoutImplicitAnimations(_ changes: () -> Void) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        changes()
+        CATransaction.commit()
     }
 
     func update(with viewModel: ProgressRingViewModel) {
         self.viewModel = viewModel
-        fill.removeAllAnimations()
+        let accent = self.accent, expiring = self.expiring
+        appliedColors = (accent, expiring)
         let duration = max(viewModel.duration, 1)
         let warnFraction = max(0, 1 - Self.warningInterval / duration)
 
-        if CommandLine.isDemo {
-            let elapsed = DisplayTime.demoTime.date.timeIntervalSince(viewModel.startTime) / duration
-            fill.strokeEnd = CGFloat(1 - elapsed)
-            fill.strokeColor = elapsed >= warnFraction ? expiring : accent
-            return
+        withoutImplicitAnimations {
+            fill.removeAllAnimations()
+
+            if CommandLine.isDemo {
+                let elapsed = DisplayTime.demoTime.date.timeIntervalSince(viewModel.startTime) / duration
+                fill.strokeEnd = CGFloat(1 - elapsed)
+                fill.strokeColor = elapsed >= warnFraction ? expiring : accent
+                return
+            }
+
+            let now = fill.convertTime(CACurrentMediaTime(), from: nil)
+            let begin = now + viewModel.startTime.timeIntervalSinceNow
+
+            let drain = CABasicAnimation(keyPath: "strokeEnd")
+            drain.fromValue = 1
+            drain.toValue = 0
+
+            let color = CAKeyframeAnimation(keyPath: "strokeColor")
+            color.values = [accent, accent, expiring, expiring]
+            color.keyTimes = [0, NSNumber(value: warnFraction), NSNumber(value: min(1, warnFraction + 0.02)), 1]
+
+            let group = CAAnimationGroup()
+            group.animations = [drain, color]
+            group.beginTime = begin
+            group.duration = duration
+            group.fillMode = .backwards
+            group.isRemovedOnCompletion = true
+
+            // Keep the bar empty once the code expires, until the next code is displayed.
+            fill.strokeEnd = 0
+            fill.strokeColor = expiring
+            fill.add(group, forKey: "countdown")
         }
-
-        let now = fill.convertTime(CACurrentMediaTime(), from: nil)
-        let begin = now + viewModel.startTime.timeIntervalSinceNow
-
-        let drain = CABasicAnimation(keyPath: "strokeEnd")
-        drain.fromValue = 1
-        drain.toValue = 0
-
-        let color = CAKeyframeAnimation(keyPath: "strokeColor")
-        color.values = [accent, accent, expiring, expiring]
-        color.keyTimes = [0, NSNumber(value: warnFraction), NSNumber(value: min(1, warnFraction + 0.02)), 1]
-
-        let group = CAAnimationGroup()
-        group.animations = [drain, color]
-        group.beginTime = begin
-        group.duration = duration
-        group.fillMode = .backwards
-        group.isRemovedOnCompletion = true
-
-        // Keep the bar empty once the code expires, until the next code is displayed.
-        fill.strokeEnd = 0
-        fill.strokeColor = expiring
-        fill.add(group, forKey: "countdown")
     }
 }
