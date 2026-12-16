@@ -27,6 +27,33 @@ import UIKit
 import AVFoundation
 
 final class TokenScannerViewController: UIViewController, QRScannerDelegate {
+    enum EntryMode {
+        case setupKey, setupLinks, qrPhoto
+
+        var title: String {
+            switch self {
+            case .setupKey:
+                return "Enter Setup Key"
+            case .setupLinks:
+                return "Paste Setup Links"
+            case .qrPhoto:
+                return "Choose Photo of QR"
+            }
+        }
+        var accessibilityLabel: String { self == .setupKey ? "Manual token entry" : title }
+        var permissionMessage: String {
+            switch self {
+            case .setupKey:
+                return "Allow camera access to scan a setup QR code, or enter the key manually."
+            case .setupLinks:
+                return "Allow camera access to scan setup QR codes, or paste setup links."
+            case .qrPhoto:
+                return "Allow camera access to scan the transfer QR code, or choose a photo of it."
+            }
+        }
+    }
+
+    var entryMode: EntryMode = .setupKey
     private let scanner = QRScanner()
     private let videoLayer = AVCaptureVideoPreviewLayer()
 
@@ -79,7 +106,7 @@ final class TokenScannerViewController: UIViewController, QRScannerDelegate {
         view.addSubview(overlayView)
 
         var manual = UIButton.Configuration.filled()
-        manual.title = "Enter Setup Key"
+        manual.title = entryMode.title
         manual.image = UIImage(systemName: "keyboard")
         manual.imagePadding = 8
         manual.cornerStyle = .capsule
@@ -93,7 +120,7 @@ final class TokenScannerViewController: UIViewController, QRScannerDelegate {
         }
         let manualButton = UIButton(configuration: manual)
         manualButton.addTarget(self, action: #selector(addTokenManually), for: .touchUpInside)
-        manualButton.accessibilityLabel = "Manual token entry"
+        manualButton.accessibilityLabel = entryMode.accessibilityLabel
         manualButton.translatesAutoresizingMaskIntoConstraints = false
 
         view.addSubview(manualButton)
@@ -125,7 +152,7 @@ final class TokenScannerViewController: UIViewController, QRScannerDelegate {
         heading.textAlignment = .center
 
         let message = UILabel()
-        message.text = "Allow camera access to scan a setup QR code, or enter the key manually."
+        message.text = entryMode.permissionMessage
         message.font = .preferredFont(forTextStyle: .body)
         message.adjustsFontForContentSizeCategory = true
         message.textColor = .secondaryLabel
@@ -143,12 +170,12 @@ final class TokenScannerViewController: UIViewController, QRScannerDelegate {
 
         // Typing the key doesn't need the camera, so it stays available without camera access.
         var manualConfiguration = UIButton.Configuration.plain()
-        manualConfiguration.title = "Enter Setup Key"
+        manualConfiguration.title = entryMode.title
         manualConfiguration.image = UIImage(systemName: "keyboard")
         manualConfiguration.imagePadding = 8
         manualConfiguration.baseForegroundColor = .authenticatorAccent
         let manual = UIButton(configuration: manualConfiguration)
-        manual.accessibilityLabel = "Manual token entry"
+        manual.accessibilityLabel = entryMode.accessibilityLabel
         manual.addTarget(self, action: #selector(addTokenManually), for: .touchUpInside)
 
         let content = UIStackView(arrangedSubviews: [icon, heading, message, settings, manual])

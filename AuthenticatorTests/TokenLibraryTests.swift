@@ -48,22 +48,25 @@ final class TokenLibraryTests: XCTestCase {
         XCTAssertTrue(tag.accessibilityTraits.contains(.selected))
         XCTAssertEqual((filter.contentConfiguration as? UIListContentConfiguration)?.secondaryText, "Include personal")
 
-        XCTAssertEqual(screen.tableView(table, titleForHeaderInSection: 3), "Backup")
-        let backupActions = (0..<screen.tableView(table, numberOfRowsInSection: 3)).map { row in
-            let cell = screen.tableView(table, cellForRowAt: IndexPath(row: row, section: 3))
+        XCTAssertEqual(screen.tableView(table, titleForHeaderInSection: 3), "Import")
+        let importCell = screen.tableView(table, cellForRowAt: IndexPath(row: 0, section: 3))
+        XCTAssertEqual((importCell.contentConfiguration as? UIListContentConfiguration)?.text, "Import from Another App")
+        XCTAssertEqual(screen.tableView(table, titleForHeaderInSection: 4), "Backup")
+        let backupActions = (0..<screen.tableView(table, numberOfRowsInSection: 4)).map { row in
+            let cell = screen.tableView(table, cellForRowAt: IndexPath(row: row, section: 4))
             return (cell.contentConfiguration as? UIListContentConfiguration)?.text
         }
         XCTAssertEqual(backupActions, ["Save Backup…", "Restore Backup…", "How Backups Work"])
 
         XCTAssertEqual(screen.title, "Settings")
-        XCTAssertEqual(screen.tableView(table, titleForHeaderInSection: 4), "General")
-        let settings = (0..<screen.tableView(table, numberOfRowsInSection: 4)).map { row in
-            screen.tableView(table, cellForRowAt: IndexPath(row: row, section: 4))
+        XCTAssertEqual(screen.tableView(table, titleForHeaderInSection: 5), "General")
+        let settings = (0..<screen.tableView(table, numberOfRowsInSection: 5)).map { row in
+            screen.tableView(table, cellForRowAt: IndexPath(row: row, section: 5))
         }
         XCTAssertEqual(settings.map { ($0.contentConfiguration as? UIListContentConfiguration)?.text },
                        ["Default View", "Digit Grouping"])
-        XCTAssertEqual(screen.tableView(table, titleForHeaderInSection: 5), "About")
-        let about = screen.tableView(table, cellForRowAt: IndexPath(row: 0, section: 5))
+        XCTAssertEqual(screen.tableView(table, titleForHeaderInSection: 6), "About")
+        let about = screen.tableView(table, cellForRowAt: IndexPath(row: 0, section: 6))
         XCTAssertEqual((about.contentConfiguration as? UIListContentConfiguration)?.text, "Acknowledgements")
         let grouping = try XCTUnwrap(settings[1].accessoryView as? UISegmentedControl)
         XCTAssertEqual(grouping.selectedSegmentIndex, 0)

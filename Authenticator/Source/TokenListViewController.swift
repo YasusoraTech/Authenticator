@@ -166,6 +166,9 @@ class TokenListViewController: UITableViewController {
         let newTag = UIAction(title: "New Tag", image: UIImage(systemName: "tag")) { [weak self] _ in
             self?.dispatchLibraryAction(.editTag(nil))
         }
+        let importAccounts = UIAction(title: "Import from Another App", image: UIImage(systemName: "square.and.arrow.down")) { [weak self] _ in
+            self?.dispatchLibraryAction(.importAccounts)
+        }
         let newFilter = UIAction(title: "New Saved Filter", image: UIImage(systemName: "line.3.horizontal.decrease"),
                                  attributes: library.tags.isEmpty ? .disabled : []) { [weak self] _ in
             self?.dispatchLibraryAction(.editFilter(nil))
@@ -173,6 +176,7 @@ class TokenListViewController: UITableViewController {
         moreButton?.menu = UIMenu(children: [
             UIMenu(options: .displayInline, children: [edit, tags]),
             UIMenu(options: .displayInline, children: [newTag, newFilter]),
+            UIMenu(options: .displayInline, children: [importAccounts]),
         ])
     }
 

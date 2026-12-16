@@ -184,7 +184,7 @@ class TokenListViewControllerTest: XCTestCase {
     }
 
     // Test that changing the text size, or turning on Bold Text, while the app is open re-measures the empty state.
-    func testTextSettingChangesRemeasureLayout() {
+    func testTextSettingChangesRemeasureLayout() throws {
         guard #available(iOS 17.0, *) else {
             throw XCTSkip("Requires iOS 17 or later")
         }

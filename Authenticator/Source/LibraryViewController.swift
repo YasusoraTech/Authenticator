@@ -162,6 +162,9 @@ final class LibraryViewController: UITableViewController {
             return result
         }
         result += [
+            Section(title: "Import", rows: [
+                Row(title: "Import from Another App", image: "square.and.arrow.down", destination: .library(.importAccounts)),
+            ]),
             Section(title: "Backup",
                     footer: "One file with your accounts, tags and filters, locked with a passphrase.",
                     rows: [

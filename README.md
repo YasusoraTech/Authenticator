@@ -6,6 +6,7 @@
 A two-factor authentication app for iPhone and iPad, for iOS 16 or later. It makes the one-time sign-in codes that websites ask for, and keeps your accounts on your device. See the [landing page](docs/index.html) and the [privacy policy](docs/privacy.html).
 
 - Add accounts with a QR code, an `otpauth://` link, or by typing in the details.
+- Import accounts from Google Authenticator transfer QR codes, 2FAS, Aegis, Bitwarden, Ente Auth, LastPass Authenticator and Proton Authenticator. Open **Settings → Import from Another App** to choose an unencrypted export, scan or open a QR image, or paste setup links. Review accounts before importing; existing accounts are kept and duplicates are skipped.
 - Accounts are stored in the iOS keychain and are not synced through iCloud.
 - Time-based ([RFC 6238](https://tools.ietf.org/html/rfc6238)) and counter-based ([RFC 4226](https://tools.ietf.org/html/rfc4226)) codes.
 - Tags and saved filters to organize your accounts.

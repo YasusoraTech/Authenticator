@@ -121,10 +121,21 @@ enum Feedback {
 
     // MARK: Progress
 
+    struct Progress {
+        private let remove: () -> Void
+
+        init(view: UIView?) {
+            remove = { [weak view] in view?.removeFromSuperview() }
+        }
+
+        func hide() { remove() }
+    }
+
     /// Covers the screen with a spinner and a short message until `hideProgress()` is called.
-    static func showProgress(_ message: String) {
+    @discardableResult
+    static func showProgress(_ message: String) -> Progress {
         guard let window = keyWindow() else {
-            return
+            return Progress(view: nil)
         }
         progress?.removeFromSuperview()
 
@@ -169,6 +180,7 @@ enum Feedback {
         window.addSubview(overlay)
         progress = overlay
         UIAccessibility.post(notification: .screenChanged, argument: label)
+        return Progress(view: overlay)
     }
 
     static func hideProgress() {

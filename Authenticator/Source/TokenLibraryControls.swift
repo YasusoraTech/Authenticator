@@ -35,6 +35,7 @@ enum TokenLibraryAction {
     case removeFilter(UUID)
     case exportBackup
     case restoreBackup
+    case importAccounts
     case setDigitGroupSize(Int)
     case setAppLock(Bool)
 }
@@ -79,6 +80,8 @@ final class TokenLibraryControls {
             backups.beginExport()
         case .restoreBackup:
             backups.beginRestore()
+        case .importAccounts:
+            show(ImportViewController(store: store, didChange: didChange))
         case .setDigitGroupSize(let size):
             settings.digitGroupSize = size
             didChange()

@@ -297,13 +297,13 @@ extension AppLockTests {
                                            onSelect: { actions.append($0) })
         screen.loadViewIfNeeded()
         let table: UITableView = screen.tableView
-        XCTAssertEqual(screen.numberOfSections(in: table), 7)
-        XCTAssertEqual(screen.tableView(table, titleForHeaderInSection: 4), "Security")
-        XCTAssertEqual(screen.tableView(table, titleForFooterInSection: 4),
+        XCTAssertEqual(screen.numberOfSections(in: table), 8)
+        XCTAssertEqual(screen.tableView(table, titleForHeaderInSection: 5), "Security")
+        XCTAssertEqual(screen.tableView(table, titleForFooterInSection: 5),
                        "Ask for Face ID or your device passcode each time you open Authenticator.")
-        XCTAssertEqual(screen.tableView(table, titleForHeaderInSection: 5), "General")
+        XCTAssertEqual(screen.tableView(table, titleForHeaderInSection: 6), "General")
 
-        let path = IndexPath(row: 0, section: 4)
+        let path = IndexPath(row: 0, section: 5)
         let cell = screen.tableView(table, cellForRowAt: path)
         XCTAssertEqual((cell.contentConfiguration as? UIListContentConfiguration)?.text, "Require Face ID")
         XCTAssertFalse(screen.tableView(table, shouldHighlightRowAt: path))
@@ -335,7 +335,7 @@ extension AppLockTests {
         defer { window.isHidden = true }
         screen.tableView.layoutIfNeeded()
 
-        let cell = try XCTUnwrap(screen.tableView.cellForRow(at: IndexPath(row: 0, section: 4)))
+        let cell = try XCTUnwrap(screen.tableView.cellForRow(at: IndexPath(row: 0, section: 5)))
         let toggle = try XCTUnwrap(cell.accessoryView as? UISwitch)
         toggle.isOn = true
 
@@ -348,8 +348,8 @@ extension AppLockTests {
     func testSettingsScreenHidesTheLockWhenUnavailable() {
         let screen = LibraryViewController(library: TokenLibrary(), selection: .all, digitGroupSize: 2, appLock: nil, onSelect: { _ in })
         screen.loadViewIfNeeded()
-        XCTAssertEqual(screen.numberOfSections(in: screen.tableView), 6)
-        XCTAssertEqual(screen.tableView(screen.tableView, titleForHeaderInSection: 4), "General")
+        XCTAssertEqual(screen.numberOfSections(in: screen.tableView), 7)
+        XCTAssertEqual(screen.tableView(screen.tableView, titleForHeaderInSection: 5), "General")
     }
 
     @MainActor

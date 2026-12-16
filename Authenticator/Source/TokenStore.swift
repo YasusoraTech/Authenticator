@@ -269,7 +269,7 @@ extension KeychainTokenStore {
     }
 }
 
-private extension Token {
+extension Token {
     /// A backup account is already here when its secret and code settings match, whatever its
     /// name and issuer, so an account renamed since the backup keeps its new name.
     func matchesBackupToken(_ other: Token) -> Bool {
