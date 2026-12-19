@@ -34,9 +34,9 @@ enum ImportInput {
 }
 
 enum ImportInputReader {
-    static func read(_ input: ImportInput, registry: ImportParserRegistry) throws -> [TokenImport.Parsed] {
+    static func read(_ input: ImportInput, registry: ImportParserRegistry, password: String? = nil) throws -> [TokenImport.Parsed] {
         if case .text(let text) = input {
-            return [try registry.parse(Data(text.utf8))]
+            return [try registry.parse(Data(text.utf8), password: password)]
         }
         let data: Data
         switch input {
@@ -51,7 +51,14 @@ enum ImportInputReader {
         if let image = CGImageSourceCreateWithData(data as CFData, nil), CGImageSourceGetType(image) != nil {
             return try readImage(image, registry: registry)
         }
-        return [try registry.parse(data)]
+        return [try registry.parse(data, password: password)]
+    }
+
+    /// Reads a file input into memory, so later reads (such as a password retry) use
+    /// exactly the bytes that were read first, even if the file changes or disappears.
+    static func captured(_ input: ImportInput) throws -> ImportInput {
+        guard case .file(let file) = input else { return input }
+        return .data(try capture(file))
     }
 
     static func capture(_ file: URL) throws -> Data {

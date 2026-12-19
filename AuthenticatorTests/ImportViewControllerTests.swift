@@ -233,6 +233,64 @@ final class ImportViewControllerTests: XCTestCase {
     }
 
     @MainActor
+    func testEncryptedExportAsksForPasswordAgainAfterAWrongOneThenOpensReview() throws {
+        // Synthetic 2FAS export (see ImportDecryptionTests). Password: "correct horse ✓".
+        let export = #"{"services":[],"schemaVersion":4,"servicesEncrypted":"ylHRzo0pcu29dgMM/DdK+GXdI8s8uo/jOSti752G/6LX4upwV8neWY8eU+H3I3uBU49cuKUX3FiNCh8VWfEKydIzTU6K3xWAGQAkLzLiwUQJwgGCRVHzLyg1EZXXBgfR8+Wy1UpA61Uu+5YnuvCli3TumUQoMZvcVD/0xjSLOEngmBQRvvQ0E1DGIVgfz+KX0p1t0NYBLD7M8H2bSQZjmogDKa6AisLHYOuLAVFZgnSp1yT8NvgYwPM=:5m2jtljmYO4il0a9moHmZosV5CRSh2oiNdmLw+nHGnU=:2vjY61QjBLCxsdG2"}"#
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = try KeychainTokenStore(keychain: .sharedInstance, userDefaults: defaults)
+        let controller = ImportViewController(store: store, didChange: {})
+        let navigation = AuthenticatorNavigationController(rootViewController: controller)
+        let window = try show(controller, in: navigation)
+        defer { window.isHidden = true }
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".2fas")
+        try Data(export.utf8).write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let initialCount = store.persistentTokens.count
+        controller.documentPicker(UIDocumentPickerViewController(forOpeningContentTypes: [.item]), didPickDocumentsAt: [file])
+
+        let first = try passwordAlert(in: navigation)
+        XCTAssertEqual(first.message, TokenImport.Failure.passwordRequired.localizedDescription)
+        XCTAssertEqual(first.textFields?.first?.isSecureTextEntry, true)
+        try submit("wrongpass", to: first)
+
+        let second = try passwordAlert(in: navigation)
+        XCTAssertEqual(second.message, TokenImport.Failure.wrongPassword.localizedDescription)
+        try submit("correct horse ✓", to: second)
+
+        let preview = try reviewedScreen(in: navigation)
+        XCTAssertEqual(preview.tableView(preview.tableView, numberOfRowsInSection: 0), 1)
+        XCTAssertEqual(store.persistentTokens.count, initialCount)
+    }
+
+    @MainActor
+    private func passwordAlert(in navigation: UINavigationController) throws -> UIAlertController {
+        var found: UIAlertController?
+        let shown = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            let alert = navigation.topViewController?.presentedViewController as? UIAlertController
+            guard alert?.title == "Enter Export Password", alert !== found, alert?.isBeingPresented == false else { return false }
+            found = alert
+            return true
+        }, object: nil)
+        wait(for: [shown], timeout: 10)
+        return try XCTUnwrap(found)
+    }
+
+    /// Types into the alert's field and runs its Import action, as a tap would.
+    @MainActor
+    private func submit(_ password: String, to alert: UIAlertController) throws {
+        alert.textFields?.first?.text = password
+        let action = try XCTUnwrap(alert.actions.first { $0.title == "Import" })
+        typealias Handler = @convention(block) (UIAlertAction) -> Void
+        let handler = unsafeBitCast(try XCTUnwrap(action.value(forKey: "handler") as AnyObject?), to: Handler.self)
+        let dismissed = expectation(description: "alert dismissed")
+        alert.dismiss(animated: false) { dismissed.fulfill() }
+        wait(for: [dismissed], timeout: 5)
+        handler(action)
+    }
+
+    @MainActor
     private func show(_ controller: ImportViewController, in navigation: UINavigationController) throws -> UIWindow {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)

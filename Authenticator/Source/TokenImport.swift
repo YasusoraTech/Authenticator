@@ -83,10 +83,16 @@ enum TokenImport {
     static func token(uri: String, fallbackName: String, fallbackIssuer: String) throws -> Token {
         guard let url = URLComponents(string: uri.trimmingCharacters(in: .whitespacesAndNewlines)),
               url.scheme?.lowercased() == "otpauth", let type = url.host else { throw Failure.invalidAccount }
+        // Unknown, empty or repeated parameters are ignored, unless a repeated parameter
+        // that affects the code has conflicting values.
         var values: [String: String] = [:]
         for item in url.queryItems ?? [] {
+            guard let value = item.value else { continue }
             let key = item.name.lowercased()
-            guard values[key] == nil, let value = item.value else { throw Failure.invalidAccount }
+            if let existing = values[key] {
+                if existing != value && codeParameters.contains(key) { throw Failure.invalidAccount }
+                continue
+            }
             values[key] = value
         }
         // A nonzero time origin changes the code, and is not supported by the generator.
@@ -104,6 +110,8 @@ enum TokenImport {
                                          counter: type.lowercased() == "hotp" ? counter(values, "counter") : 0).token()
     }
 
+    private static let codeParameters: Set = ["secret", "algorithm", "digits", "period", "counter", "t0", "encoder"]
+
     static func string(_ object: Object, _ key: String) -> String? { object[key] as? String }
 
     static func requiredString(_ object: Object, _ key: String) throws -> String {
@@ -111,8 +119,9 @@ enum TokenImport {
         return value
     }
 
+    /// A missing or null setting uses the default.
     static func setting(_ object: Object, _ key: String, default defaultValue: String) throws -> String {
-        guard object[key] != nil else {
+        guard let raw = object[key], !(raw is NSNull) else {
             return defaultValue
         }
         return try requiredString(object, key)
@@ -128,8 +137,9 @@ enum TokenImport {
         return number.stringValue
     }
 
+    /// A missing or null setting uses the default.
     static func integer(_ object: Object, _ key: String, default defaultValue: Int) throws -> Int {
-        guard let raw = object[key] else {
+        guard let raw = object[key], !(raw is NSNull) else {
             return defaultValue
         }
         guard let value = Int(try numberText(raw)) else { throw Failure.invalidAccount }

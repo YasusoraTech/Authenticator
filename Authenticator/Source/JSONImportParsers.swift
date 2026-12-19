@@ -34,8 +34,14 @@ struct TwoFASImportParser: TokenImportParser {
 
     func parse(_ document: ImportDocument) throws -> TokenImport.Parsed {
         guard let root = document.object else { throw TokenImport.Failure.invalidFile }
-        if root["servicesEncrypted"] is String { throw TokenImport.Failure.encrypted }
-        guard let services = root["services"] as? [TokenImport.Object] else { throw TokenImport.Failure.invalidFile }
+        let services: [TokenImport.Object]
+        if let encrypted = root["servicesEncrypted"] as? String {
+            guard let password = document.password else { throw TokenImport.Failure.passwordRequired }
+            services = try ImportDecryption.twoFASServices(encrypted, reference: root["reference"] as? String, password: password)
+        } else {
+            guard let plain = root["services"] as? [TokenImport.Object] else { throw TokenImport.Failure.invalidFile }
+            services = plain
+        }
         return try TokenImport.readRows(services) { entry in
             guard let otp = entry["otp"] as? TokenImport.Object else { throw TokenImport.Failure.invalidAccount }
             let type = try TokenImport.setting(otp, "tokenType", default: "TOTP")
@@ -56,9 +62,16 @@ struct AegisImportParser: TokenImportParser {
 
     func parse(_ document: ImportDocument) throws -> TokenImport.Parsed {
         guard let root = document.object else { throw TokenImport.Failure.invalidFile }
-        if root["db"] is String { throw TokenImport.Failure.encrypted }
-        guard let database = root["db"] as? TokenImport.Object,
-              let entries = database["entries"] as? [TokenImport.Object] else { throw TokenImport.Failure.invalidFile }
+        let database: TokenImport.Object
+        if root["db"] is String {
+            guard ImportDecryption.aegisHasPasswordSlot(root) else { throw TokenImport.Failure.encrypted }
+            guard let password = document.password else { throw TokenImport.Failure.passwordRequired }
+            database = try ImportDecryption.aegisDatabase(root, password: password)
+        } else {
+            guard let plain = root["db"] as? TokenImport.Object else { throw TokenImport.Failure.invalidFile }
+            database = plain
+        }
+        guard let entries = database["entries"] as? [TokenImport.Object] else { throw TokenImport.Failure.invalidFile }
         return try TokenImport.readRows(entries) { entry in
             guard let info = entry["info"] as? TokenImport.Object else { throw TokenImport.Failure.invalidAccount }
             let type = try TokenImport.requiredString(entry, "type")

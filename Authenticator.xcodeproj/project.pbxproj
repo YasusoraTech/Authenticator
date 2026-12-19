@@ -13,6 +13,7 @@
 		5E8E35D630D2BD1E009BA8E9 /* ImportViewControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E8E35D530D2BD1E009BA8E9 /* ImportViewControllerTests.swift */; };
 		5E8E35D830D2BD1E009BA8E9 /* GoogleMigrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E8E35D730D2BD1E009BA8E9 /* GoogleMigrationTests.swift */; };
 		5EB5ABB430D2EF2600A9A880 /* ImportParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EB5ABB330D2EF2600A9A880 /* ImportParser.swift */; };
+		85A321ACBC1AE284059DE2EC /* ImportDecryption.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6AE214D372C7074FF31E1F7 /* ImportDecryption.swift */; };
 		5EB5ABB630D2EF2600A9A880 /* JSONImportParsers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EB5ABB530D2EF2600A9A880 /* JSONImportParsers.swift */; };
 		5EB5ABB830D2EF2600A9A880 /* BitwardenCSVImportParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EB5ABB730D2EF2600A9A880 /* BitwardenCSVImportParser.swift */; };
 		5EB5ABBA30D2EF2700A9A880 /* OTPURIImportParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EB5ABB930D2EF2700A9A880 /* OTPURIImportParser.swift */; };
@@ -26,6 +27,7 @@
 		788EED1E0CF14FC88972AFCD /* TokenImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6166FA3E32F84786A1FEB76B /* TokenImport.swift */; };
 		8B0028B511EB75920092DE18 /* ScannerOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B0028B411EB75920092DE18 /* ScannerOverlayView.swift */; };
 		8C6F705BF18F4B0C97525E7E /* GoogleMigration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7363826703E24650BA5E36CE /* GoogleMigration.swift */; };
+		1C29A7F8E1375922E85D58BD /* ImportDecryptionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6CB48246FBE5921F8314DCC /* ImportDecryptionTests.swift */; };
 		900EBB0E604E41CE8EAE730E /* TokenImportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 991977ECC08E4C109969584C /* TokenImportTests.swift */; };
 		A04126321208300200000001 /* BackupControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = A04126321208300100000001 /* BackupControls.swift */; };
 		A04126321208300200000002 /* EncryptedBackup.swift in Sources */ = {isa = PBXBuildFile; fileRef = A04126321208300100000002 /* EncryptedBackup.swift */; };
@@ -133,6 +135,7 @@
 		5E8E35D530D2BD1E009BA8E9 /* ImportViewControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportViewControllerTests.swift; sourceTree = "<group>"; };
 		5E8E35D730D2BD1E009BA8E9 /* GoogleMigrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoogleMigrationTests.swift; sourceTree = "<group>"; };
 		5EB5ABB330D2EF2600A9A880 /* ImportParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportParser.swift; sourceTree = "<group>"; };
+		C6AE214D372C7074FF31E1F7 /* ImportDecryption.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportDecryption.swift; sourceTree = "<group>"; };
 		5EB5ABB530D2EF2600A9A880 /* JSONImportParsers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONImportParsers.swift; sourceTree = "<group>"; };
 		5EB5ABB730D2EF2600A9A880 /* BitwardenCSVImportParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BitwardenCSVImportParser.swift; sourceTree = "<group>"; };
 		5EB5ABB930D2EF2700A9A880 /* OTPURIImportParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OTPURIImportParser.swift; sourceTree = "<group>"; };
@@ -148,6 +151,7 @@
 		8B0028B411EB75920092DE18 /* ScannerOverlayView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ScannerOverlayView.swift; sourceTree = "<group>"; };
 		8B2B8AE1118BA49F00437315 /* README.md */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = README.md; sourceTree = "<group>"; };
 		8BF5147F118799AE005C936F /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A6CB48246FBE5921F8314DCC /* ImportDecryptionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportDecryptionTests.swift; sourceTree = "<group>"; };
 		991977ECC08E4C109969584C /* TokenImportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenImportTests.swift; sourceTree = "<group>"; };
 		A04126321208300100000001 /* BackupControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupControls.swift; sourceTree = "<group>"; };
 		A04126321208300100000002 /* EncryptedBackup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EncryptedBackup.swift; sourceTree = "<group>"; };
@@ -458,6 +462,7 @@
 		C9906A331812522100BAEF53 /* AuthenticatorTests */ = {
 			isa = PBXGroup;
 			children = (
+				A6CB48246FBE5921F8314DCC /* ImportDecryptionTests.swift */,
 				991977ECC08E4C109969584C /* TokenImportTests.swift */,
 				C91CDAEE214EEA82006488F7 /* Info.plist */,
 				C983AB73197F98FC00975003 /* OTPAuthenticatorTests.m */,
@@ -568,6 +573,7 @@
 				5E8E35D130D2BD1E009BA8E9 /* TokenImportFormats.swift */,
 				5E8E35D330D2BD1E009BA8E9 /* ImportReviewViewController.swift */,
 				5EB5ABB330D2EF2600A9A880 /* ImportParser.swift */,
+				C6AE214D372C7074FF31E1F7 /* ImportDecryption.swift */,
 				5EB5ABB530D2EF2600A9A880 /* JSONImportParsers.swift */,
 				5EB5ABB730D2EF2600A9A880 /* BitwardenCSVImportParser.swift */,
 				5EB5ABB930D2EF2700A9A880 /* OTPURIImportParser.swift */,
@@ -779,6 +785,7 @@
 				C968D1151CB4C639004ED7BB /* DisplayTime.swift in Sources */,
 				8B0028B511EB75920092DE18 /* ScannerOverlayView.swift in Sources */,
 				C9E11E1121543E2A00C1AA53 /* Menu.swift in Sources */,
+				85A321ACBC1AE284059DE2EC /* ImportDecryption.swift in Sources */,
 				5EB5ABB630D2EF2600A9A880 /* JSONImportParsers.swift in Sources */,
 				C9CC09551BA91D1C008C54FE /* TableViewModel.swift in Sources */,
 				C92708AC19CFB0750033128B /* TokenListViewController.swift in Sources */,
@@ -817,6 +824,7 @@
 				A04126321208300200000005 /* TokenLibraryTests.swift in Sources */,
 				5E8E35D830D2BD1E009BA8E9 /* GoogleMigrationTests.swift in Sources */,
 				A04126321208300200000011 /* AppLockTests.swift in Sources */,
+				1C29A7F8E1375922E85D58BD /* ImportDecryptionTests.swift in Sources */,
 				900EBB0E604E41CE8EAE730E /* TokenImportTests.swift in Sources */,
 				5EB5ABC830D2F0DB00A9A880 /* ImportCoordinatorTests.swift in Sources */,
 				B2698CA68F7B9FBF3FD18AA0 /* TokenBackupTests.swift in Sources */,

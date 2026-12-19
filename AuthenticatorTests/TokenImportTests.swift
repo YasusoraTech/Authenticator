@@ -187,10 +187,10 @@ final class TokenImportTests: XCTestCase {
 
     func testEncryptedExportsAreDistinguishedFromEmptyFiles() throws {
         let inputs = [
-            "{\"services\":[],\"servicesEncrypted\":\"ciphertext\"}",
             "{\"version\":1,\"db\":\"ciphertext\"}",
             "{\"encrypted\":true,\"items\":[]}",
             "{\"version\":1,\"salt\":\"salt\",\"content\":\"ciphertext\"}",
+            "{\"version\":1,\"kdfParams\":{\"memLimit\":1,\"opsLimit\":1,\"salt\":\"salt\"},\"encryptedData\":\"ciphertext\",\"encryptionNonce\":\"nonce\"}",
         ]
         for input in inputs {
             XCTAssertThrowsError(try parse(input)) { error in
@@ -198,6 +198,9 @@ final class TokenImportTests: XCTestCase {
                     return XCTFail("Expected encrypted export")
                 }
             }
+        }
+        XCTAssertThrowsError(try parse("{\"services\":[],\"servicesEncrypted\":\"ciphertext\"}")) { error in
+            XCTAssertEqual(error as? TokenImport.Failure, .passwordRequired)
         }
         XCTAssertThrowsError(try parse("{\"items\":[]}"))
         XCTAssertThrowsError(try parse("{}"))
@@ -241,5 +244,31 @@ final class TokenImportTests: XCTestCase {
         let parsed = try parse("name,login_totp\n" + passwordRows + "Example,\(secret)")
         XCTAssertEqual(parsed.tokens.count, 1)
         XCTAssertTrue(parsed.issues.isEmpty)
+    }
+
+    func testIrrelevantURIParametersDoNotRejectAccounts() throws {
+        let parsed = try parse("otpauth://totp/Example:alex?secret=\(secret)&image=&image=a&flag&issuer=Example&issuer=Other")
+        XCTAssertEqual(parsed.tokens.first?.issuer, "Example")
+        XCTAssertTrue(parsed.issues.isEmpty)
+        XCTAssertEqual(try parse("otpauth://totp/x?secret=\(secret)&digits=6&digits=6").tokens.count, 1)
+        let conflicting = try parse("otpauth://totp/x?secret=\(secret)&digits=6&digits=8\n\(uri)")
+        XCTAssertEqual(conflicting.tokens.count, 1)
+        XCTAssertEqual(conflicting.issues.count, 1)
+    }
+
+    func testNullSettingsUseDefaults() throws {
+        let parsed = try parse("""
+        {"services":[{"secret":"\(secret)","otp":{"tokenType":null,"algorithm":null,"digits":null,"period":null}}]}
+        """)
+        let token = try XCTUnwrap(parsed.tokens.first)
+        XCTAssertEqual(token.generator.digits, 6)
+        XCTAssertEqual(token.generator.algorithm, .sha1)
+        XCTAssertEqual(token.generator.factor, .timer(period: 30))
+    }
+
+    func testCSVIgnoresRepeatedUnusedColumns() throws {
+        let parsed = try parse("name,fields,fields,login_totp,,\nExample,a,b,\(secret),,")
+        XCTAssertEqual(parsed.tokens.count, 1)
+        XCTAssertThrowsError(try parse("name,login_totp,login_totp\nExample,\(secret),\(secret)"))
     }
 }

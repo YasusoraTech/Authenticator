@@ -29,6 +29,7 @@ struct OTPURIImportParser: TokenImportParser {
     let format = ImportFormat.otpURI
 
     func matches(_ document: ImportDocument) -> Bool {
+        if Self.isEncryptedEnteExport(document) { return true }
         guard !document.isJSON, !document.text.lowercased().hasPrefix("otpauth-migration:"),
               !BitwardenCSVImportParser().matches(document) else { return false }
         var containsURI = false
@@ -41,7 +42,13 @@ struct OTPURIImportParser: TokenImportParser {
         return containsURI
     }
 
+    /// Ente's plain-text export is a list of otpauth links; its encrypted export is JSON.
+    private static func isEncryptedEnteExport(_ document: ImportDocument) -> Bool {
+        document.object?["encryptedData"] != nil && document.object?["kdfParams"] != nil
+    }
+
     func parse(_ document: ImportDocument) throws -> TokenImport.Parsed {
+        if Self.isEncryptedEnteExport(document) { throw TokenImport.Failure.encrypted }
         var lines: [String] = []
         var tooManyLines = false
         document.text.enumerateLines { line, stop in

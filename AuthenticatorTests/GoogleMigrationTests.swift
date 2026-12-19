@@ -72,7 +72,32 @@ final class GoogleMigrationTests: XCTestCase {
         XCTAssertThrowsError(try collection.receive(parse(uri)))
         XCTAssertThrowsError(try GoogleMigration.parse(migrationURI(index: 2, count: 2)))
         XCTAssertThrowsError(try GoogleMigration.parse(migrationURI(count: 101)))
-        XCTAssertThrowsError(try GoogleMigration.parse(migrationURI(version: 2)))
+    }
+
+    func testGoogleInvalidUTF8NameStillImports() throws {
+        let account = field(1, bytes: Data([1, 2, 3, 4, 5])) + field(2, bytes: Data([0x61, 0xff, 0x62]))
+            + field(4, number: 1) + field(5, number: 1) + field(6, number: 2)
+        let token = try XCTUnwrap(GoogleMigration.parse(migrationURI(account: account)).tokens.first)
+        XCTAssertEqual(token.name, "a\u{FFFD}b")
+    }
+
+    func testGoogleVersionFieldDoesNotGateImport() throws {
+        for version: UInt64 in [0, 1, 2, 3, 99] {
+            XCTAssertEqual(try GoogleMigration.parse(migrationURI(version: version)).tokens.count, 1, "version \(version)")
+        }
+    }
+
+    func testGoogleVersion2ExportWithoutIssuerOrBatchID() throws {
+        // Shape of a current Google Authenticator export: version 2, no issuer, no batch_id.
+        let account = field(1, bytes: Data([1, 2, 3, 4, 5])) + field(2, bytes: Data("test".utf8))
+            + field(4, number: 1) + field(5, number: 1) + field(6, number: 2)
+        let result = try TokenImport.parse(Data(encodedURI(field(1, bytes: account) + field(2, number: 2)
+            + field(3, number: 1) + field(4, number: 0)).utf8))
+        let token = try XCTUnwrap(result.tokens.first)
+        XCTAssertTrue(result.issues.isEmpty)
+        XCTAssertEqual(token.name, "test")
+        XCTAssertEqual(token.issuer, "")
+        XCTAssertEqual(token.generator.factor, .timer(period: 30))
     }
 
     func testFailedMultiQRReadDoesNotChangePendingTransfer() throws {

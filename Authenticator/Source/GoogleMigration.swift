@@ -39,7 +39,8 @@ enum GoogleMigration {
             throw TokenImport.Failure.invalidFile
         }
         let fields = try Message(data)
-        guard try fields.number(2, default: 0) == 1 else { throw TokenImport.Failure.unsupported }
+        // The version field (2) is ignored: every account is validated field by field below,
+        // so a newer export either parses correctly or reports per-account issues.
         let size = try fields.number(3, default: 1)
         let batchIndex = try fields.number(4, default: 0)
         guard size > 0, size <= 100, batchIndex < size else { throw TokenImport.Failure.invalidFile }
@@ -175,8 +176,8 @@ enum GoogleMigration {
             guard fields.contains(where: { $0.id == id }) else {
                 return ""
             }
-            guard let string = String(data: try bytes(id), encoding: .utf8) else { throw TokenImport.Failure.invalidAccount }
-            return string
+            // Only names use this; invalid UTF-8 is shown with replacement characters.
+            return String(decoding: try bytes(id), as: UTF8.self)
         }
     }
 }

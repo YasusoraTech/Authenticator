@@ -178,31 +178,62 @@ final class ImportViewController: UITableViewController, UIDocumentPickerDelegat
         }
     }
 
-    private func read(_ input: ImportInput) {
+    private func read(_ input: ImportInput, password: String? = nil) {
         guard !working else {
             return
         }
         let id = UUID()
-        let progress = Feedback.showProgress("Reading accounts…")
+        let progress = Feedback.showProgress(password == nil ? "Reading accounts…" : "Decrypting export…")
         operationID = id
         operationProgress = progress
-        process(input, id: id, origin: navigationController?.topViewController, progress: progress)
+        process(input, id: id, origin: navigationController?.topViewController, progress: progress, password: password)
     }
 
-    private func process(_ input: ImportInput, id: UUID, origin: UIViewController?, progress: Feedback.Progress) {
+    private func process(_ input: ImportInput, id: UUID, origin: UIViewController?, progress: Feedback.Progress,
+                         password: String? = nil) {
         guard operationID == id, let origin, navigationController?.topViewController === origin else {
             complete(.failure(TokenImport.Failure.cancelled), id: id, progress: progress)
             return
         }
-        coordinator.read(input, acceptingIf: { [weak self, weak origin] in
+        coordinator.read(input, password: password, acceptingIf: { [weak self, weak origin] in
             self?.operationID == id && self?.navigationController?.topViewController === origin
         }, completion: { [weak self] result in
             guard let self else {
                 progress.hide()
                 return
             }
+            if case .failure(let error) = result, let request = error as? ImportCoordinator.PasswordRequest {
+                progress.hide()
+                guard self.operationID == id else {
+                    return
+                }
+                self.operationID = nil
+                self.operationProgress = nil
+                self.askForPassword(request.input, message: request.failure.localizedDescription)
+                return
+            }
             self.complete(result, id: id, progress: progress)
         })
+    }
+
+    /// Asks for the export's password and reads the same input again. The password is
+    /// only held for that read; cancelling leaves the import screen as it was.
+    private func askForPassword(_ input: ImportInput, message: String) {
+        guard navigationController?.viewControllers.contains(self) == true else {
+            return
+        }
+        let alert = UIAlertController(title: "Enter Export Password", message: message, preferredStyle: .alert)
+        alert.addTextField { field in
+            field.isSecureTextEntry = true
+            field.placeholder = "Password"
+            field.autocorrectionType = .no
+            field.autocapitalizationType = .none
+        }
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Import", style: .default) { [weak self, weak alert] _ in
+            self?.read(input, password: alert?.textFields?.first?.text ?? "")
+        })
+        (navigationController?.topViewController ?? self).present(alert, animated: true)
     }
 
     private func complete(_ result: Result<ImportCoordinator.Outcome, Error>, id: UUID, progress: Feedback.Progress) {

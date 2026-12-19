@@ -47,9 +47,9 @@ extension TokenImport {
             case .google:
                 return SourceDefinition(steps: ["Open Google Authenticator", "Transfer accounts → Export accounts", "Select accounts to display the QR code"], methods: [.scan, .image], formats: [.googleMigration], exportNotice: nil)
             case .twoFAS:
-                return SourceDefinition(steps: ["Open 2FAS Settings", "Open 2FAS Backup and export without a password", "Save the backup to Files"], methods: [.file], formats: [.twoFAS], exportNotice: "This file contains secret keys. Delete it when you’re finished.")
+                return SourceDefinition(steps: ["Open 2FAS Settings", "Open 2FAS Backup and export, with a password if you like", "Save the backup to Files"], methods: [.file], formats: [.twoFAS], exportNotice: "This file contains secret keys. Delete it when you’re finished.")
             case .aegis:
-                return SourceDefinition(steps: ["Open Aegis Settings → Import & Export", "Export an unencrypted JSON vault", "Save the export to Files"], methods: [.file], formats: [.aegis], exportNotice: "This file contains secret keys. Delete it when you’re finished.")
+                return SourceDefinition(steps: ["Open Aegis Settings → Import & Export", "Export the vault as JSON, with a password if you like", "Save the export to Files"], methods: [.file], formats: [.aegis], exportNotice: "This file contains secret keys. Delete it when you’re finished.")
             case .bitwarden:
                 return SourceDefinition(steps: ["Open Bitwarden Authenticator → Settings", "Export as JSON or CSV", "Save the export to Files"], methods: [.file], formats: [.bitwardenJSON, .bitwardenCSV], exportNotice: "This file contains secret keys. Delete it when you’re finished.")
             case .bitwardenPasswordManager:
@@ -104,7 +104,7 @@ extension TokenImport {
     }
 
     enum Failure: LocalizedError {
-        case invalidFile, encrypted, tooLarge, noAccounts, invalidAccount, unsupported, differentBatch, cancelled
+        case invalidFile, encrypted, passwordRequired, wrongPassword, tooLarge, noAccounts, invalidAccount, unsupported, differentBatch, cancelled
 
         var errorDescription: String? {
             switch self {
@@ -114,6 +114,10 @@ extension TokenImport {
                 return "This file couldn’t be read. Choose a supported export or a setup QR code."
             case .encrypted:
                 return "This export is encrypted. Export again from the original app without a password, import it here, then delete the unencrypted file after checking your codes."
+            case .passwordRequired:
+                return "This export is protected with a password. Enter it to continue."
+            case .wrongPassword:
+                return "That password didn’t work. Check it and try again."
             case .tooLarge:
                 return "Choose a file smaller than 10 MB with no more than 1,000 accounts."
             case .noAccounts:

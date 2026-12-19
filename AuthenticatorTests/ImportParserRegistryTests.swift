@@ -32,27 +32,45 @@ final class ImportParserRegistryTests: XCTestCase {
     private let uri = "otpauth://totp/Fixture?secret=JBSWY3DPEHPK3PXP"
     private let twoFAS = "{\"services\":[{\"secret\":\"JBSWY3DPEHPK3PXP\",\"otp\":{\"account\":\"alex\"}}]}"
 
-    func testSelectedSourceRejectsAnOtherwiseValidDifferentExport() throws {
-        let data = Data("{\"db\":{\"entries\":[{\"type\":\"totp\",\"info\":{\"secret\":\"JBSWY3DPEHPK3PXP\"}}]}}".utf8)
-        XCTAssertEqual(try ImportParserRegistry.all.parse(data).tokens.count, 1)
-        let selected = ImportParserRegistry(formats: TokenImport.Source.twoFAS.definition.formats)
-        XCTAssertThrowsError(try selected.parse(data)) { error in
-            guard case TokenImport.Failure.invalidFile = error else {
-                return XCTFail("Expected a source mismatch")
-            }
-        }
+    func testSelectedSourceStillImportsAnExportFromAnotherApp() throws {
+        let aegis = Data("{\"db\":{\"entries\":[{\"type\":\"totp\",\"info\":{\"secret\":\"JBSWY3DPEHPK3PXP\"}}]}}".utf8)
+        let selected = ImportParserRegistry(preferring: TokenImport.Source.twoFAS.definition.formats)
+        XCTAssertEqual(try selected.parse(aegis).tokens.count, 1)
+        let google = ImportParserRegistry(preferring: TokenImport.Source.google.definition.formats)
+        XCTAssertEqual(try google.parse(Data(uri.utf8)).tokens.count, 1)
     }
 
-    func testEnteRejectsUnrelatedTextAndCSVWithOTPLinksInsideNotes() throws {
-        let selected = ImportParserRegistry(formats: TokenImport.Source.ente.definition.formats)
-        let csv = "name,login_totp,notes\nExample,JBSWY3DPEHPK3PXP,\"note\n\(uri)\nend\""
-        XCTAssertEqual(try ImportParserRegistry.all.parse(Data(csv.utf8)).tokens.count, 1)
-        for text in [csv, "This is an unrelated document"] {
-            XCTAssertThrowsError(try selected.parse(Data(text.utf8)))
+    func testUnreadableInputStillReportsAnError() throws {
+        let selected = ImportParserRegistry(preferring: TokenImport.Source.ente.definition.formats)
+        XCTAssertThrowsError(try selected.parse(Data("This is an unrelated document".utf8)))
+        XCTAssertThrowsError(try selected.parse(Data("{\"db\":\"ciphertext\"}".utf8))) { error in
+            guard case TokenImport.Failure.encrypted = error else { return XCTFail("Expected the encrypted error, got \(error)") }
         }
         let mixed = try selected.parse(Data("bad line\n\(uri)".utf8))
         XCTAssertEqual(mixed.tokens.count, 1)
         XCTAssertEqual(mixed.issues.count, 1)
+    }
+
+    func testFallsBackWhenTheFirstMatchingParserFails() throws {
+        let token = try TokenImport.token(uri: uri)
+        let registry = ImportParserRegistry(parsers: [FailingImportParser(), FixtureImportParser(token: token)])
+        XCTAssertEqual(try registry.parse(Data("fixture-format".utf8)).tokens, [token])
+        let failing = ImportParserRegistry(parsers: [FailingImportParser()])
+        XCTAssertThrowsError(try failing.parse(Data("fixture-format".utf8))) { error in
+            guard case TokenImport.Failure.unsupported = error else { return XCTFail("Expected the parser's error, got \(error)") }
+        }
+    }
+
+    func testEncryptedWinsOverUnreadableAccountsFromAnotherParser() throws {
+        let registry = ImportParserRegistry(parsers: [IssuesOnlyImportParser(), EncryptedImportParser()])
+        XCTAssertThrowsError(try registry.parse(Data("fixture-format".utf8))) { error in
+            guard case TokenImport.Failure.encrypted = error else { return XCTFail("Expected encrypted, got \(error)") }
+        }
+        let ente = ImportParserRegistry(preferring: TokenImport.Source.ente.definition.formats)
+        let export = "{\"kdfParams\":{},\"encryptedData\":\"x\",\"encryptionNonce\":\"y\"}"
+        XCTAssertThrowsError(try ente.parse(Data(export.utf8))) { error in
+            guard case TokenImport.Failure.encrypted = error else { return XCTFail("Expected encrypted, got \(error)") }
+        }
     }
 
     func testRegistryCanUseAnIndependentParser() throws {
@@ -95,4 +113,24 @@ private struct FixtureImportParser: TokenImportParser {
     func parse(_ document: ImportDocument) -> TokenImport.Parsed {
         TokenImport.Parsed(tokens: [token])
     }
+}
+
+private struct FailingImportParser: TokenImportParser {
+    let format = ImportFormat.otpURI
+    func matches(_ document: ImportDocument) -> Bool { document.text == "fixture-format" }
+    func parse(_ document: ImportDocument) throws -> TokenImport.Parsed { throw TokenImport.Failure.unsupported }
+}
+
+private struct IssuesOnlyImportParser: TokenImportParser {
+    let format = ImportFormat.otpURI
+    func matches(_ document: ImportDocument) -> Bool { document.text == "fixture-format" }
+    func parse(_ document: ImportDocument) throws -> TokenImport.Parsed {
+        TokenImport.Parsed(issues: [.init(row: 1, reason: "Invalid")])
+    }
+}
+
+private struct EncryptedImportParser: TokenImportParser {
+    let format = ImportFormat.aegis
+    func matches(_ document: ImportDocument) -> Bool { document.text == "fixture-format" }
+    func parse(_ document: ImportDocument) throws -> TokenImport.Parsed { throw TokenImport.Failure.encrypted }
 }

@@ -124,10 +124,42 @@ final class ImportCoordinatorTests: XCTestCase {
         }
     }
 
-    private func read(_ input: ImportInput, using coordinator: ImportCoordinator) throws -> ImportCoordinator.Outcome {
+    func testPasswordRetryUsesTheBytesFromTheFirstReadEvenIfTheFileIsGone() throws {
+        // Synthetic 2FAS export (see ImportDecryptionTests). Password: "correct horse ✓".
+        let export = Data(#"{"services":[],"schemaVersion":4,"servicesEncrypted":"ylHRzo0pcu29dgMM/DdK+GXdI8s8uo/jOSti752G/6LX4upwV8neWY8eU+H3I3uBU49cuKUX3FiNCh8VWfEKydIzTU6K3xWAGQAkLzLiwUQJwgGCRVHzLyg1EZXXBgfR8+Wy1UpA61Uu+5YnuvCli3TumUQoMZvcVD/0xjSLOEngmBQRvvQ0E1DGIVgfz+KX0p1t0NYBLD7M8H2bSQZjmogDKa6AisLHYOuLAVFZgnSp1yT8NvgYwPM=:5m2jtljmYO4il0a9moHmZosV5CRSh2oiNdmLw+nHGnU=:2vjY61QjBLCxsdG2"}"#.utf8)
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = try KeychainTokenStore(keychain: .sharedInstance, userDefaults: defaults)
+        let coordinator = ImportCoordinator(store: store, source: .twoFAS)
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".2fas")
+        try export.write(to: file)
+        let request = try passwordRequest(.file(file), using: coordinator)
+        XCTAssertEqual(request.failure, .passwordRequired)
+        guard case .data(let captured) = request.input else { return XCTFail("Expected the captured bytes") }
+        XCTAssertEqual(captured, export)
+        try FileManager.default.removeItem(at: file)
+        XCTAssertEqual(try passwordRequest(request.input, password: "wrong", using: coordinator).failure, .wrongPassword)
+        guard case .review(let review) = try read(request.input, password: "correct horse ✓", using: coordinator) else {
+            return XCTFail("Expected review")
+        }
+        XCTAssertEqual(review.parsed.tokens.count, 1)
+    }
+
+    private func passwordRequest(_ input: ImportInput, password: String? = nil,
+                                 using coordinator: ImportCoordinator) throws -> ImportCoordinator.PasswordRequest {
+        do {
+            _ = try read(input, password: password, using: coordinator)
+        } catch let request as ImportCoordinator.PasswordRequest {
+            return request
+        }
+        throw TokenImport.Failure.invalidFile
+    }
+
+    private func read(_ input: ImportInput, password: String? = nil, using coordinator: ImportCoordinator) throws -> ImportCoordinator.Outcome {
         let done = expectation(description: "read input")
         var outcome: Result<ImportCoordinator.Outcome, Error>?
-        coordinator.read(input) { result in
+        coordinator.read(input, password: password, acceptingIf: { true }) { result in
             XCTAssertTrue(Thread.isMainThread)
             outcome = result
             done.fulfill()

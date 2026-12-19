@@ -46,7 +46,10 @@ struct BitwardenCSVImportParser: TokenImportParser {
         var parsed = TokenImport.Parsed()
         try CSVRows.decode(text) { row, index in
             guard let columns else {
-                guard let otp = row.firstIndex(of: "login_totp"), Set(row).count == row.count else { throw TokenImport.Failure.invalidFile }
+                // Repeated column names only matter for the columns that are read.
+                let read = ["login_totp", "login_username", "name"]
+                guard let otp = row.firstIndex(of: "login_totp"),
+                      read.allSatisfy({ name in row.filter { $0 == name }.count <= 1 }) else { throw TokenImport.Failure.invalidFile }
                 columns = CSVColumns(count: row.count, otp: otp, name: row.firstIndex(of: "login_username"),
                                      issuer: row.firstIndex(of: "name"))
                 return

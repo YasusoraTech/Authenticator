@@ -35,6 +35,13 @@ final class ImportCoordinator {
         case review(ImportReview)
     }
 
+    /// The export needs a password. `input` holds the bytes already read, so the retry
+    /// decrypts the same export rather than reopening the file.
+    struct PasswordRequest: Error {
+        let input: ImportInput
+        let failure: TokenImport.Failure
+    }
+
     let source: TokenImport.Source?
     private let store: TokenStore
     private let registry: ImportParserRegistry
@@ -47,7 +54,7 @@ final class ImportCoordinator {
     init(store: TokenStore, source: TokenImport.Source?) {
         self.store = store
         self.source = source
-        registry = ImportParserRegistry(formats: source?.definition.formats ?? ImportFormat.allCases)
+        registry = ImportParserRegistry(preferring: source?.definition.formats ?? [])
     }
 
     func selecting(_ source: TokenImport.Source) -> ImportCoordinator {
@@ -58,13 +65,20 @@ final class ImportCoordinator {
         read(input, acceptingIf: { true }, completion: completion)
     }
 
-    func read(_ input: ImportInput, acceptingIf isCurrent: @escaping () -> Bool,
+    func read(_ input: ImportInput, password: String? = nil, acceptingIf isCurrent: @escaping () -> Bool,
               completion: @escaping (Result<Outcome, Error>) -> Void) {
         let id = UUID()
         readID = id
         let selectedParsers = registry
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            let result = Result { try ImportInputReader.read(input, registry: selectedParsers) }
+            let result = Result { () throws -> [TokenImport.Parsed] in
+                let captured = try ImportInputReader.captured(input)
+                do {
+                    return try ImportInputReader.read(captured, registry: selectedParsers, password: password)
+                } catch let failure as TokenImport.Failure where failure == .passwordRequired || failure == .wrongPassword {
+                    throw PasswordRequest(input: captured, failure: failure)
+                }
+            }
             DispatchQueue.main.async {
                 guard let self, self.readID == id else {
                     completion(.failure(TokenImport.Failure.cancelled))
