@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to move from 2FAS to another app on iPhone</title>
+<meta name="description" content="Export a 2FAS backup file and import it into Offline Authenticator on iPhone or iPad. Password-protected 2FAS backups work too.">
+<meta name="robots" content="max-image-preview:large">
+<meta name="theme-color" content="#F2F1EC" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0D0E12" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://yasusora.com/authenticator/move-from-2fas.html">
+<meta name="apple-itunes-app" content="app-id=6845802200">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Offline Authenticator">
+<meta property="og:title" content="How to move from 2FAS to another app on iPhone">
+<meta property="og:description" content="Export a 2FAS backup file and import it into Offline Authenticator on iPhone or iPad. Password-protected 2FAS backups work too.">
+<meta property="og:url" content="https://yasusora.com/authenticator/move-from-2fas.html">
+<meta property="og:image" content="https://yasusora.com/authenticator/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Offline Authenticator: your sign-in codes, kept on your device. No account, no cloud sync, no tracking.">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "@id": "https://yasusora.com/authenticator/move-from-2fas.html#article",
+      "headline": "How to move from 2FAS to another app on iPhone",
+      "description": "Export a 2FAS backup file and import it into Offline Authenticator on iPhone or iPad. Password-protected 2FAS backups work too.",
+      "url": "https://yasusora.com/authenticator/move-from-2fas.html",
+      "mainEntityOfPage": "https://yasusora.com/authenticator/move-from-2fas.html",
+      "image": "https://yasusora.com/authenticator/og.png",
+      "inLanguage": "en",
+      "datePublished": "2026-12-23",
+      "dateModified": "2026-12-23",
+      "author": {
+        "@id": "https://yasusora.com/#organization"
+      },
+      "publisher": {
+        "@id": "https://yasusora.com/#organization"
+      },
+      "about": {
+        "@id": "https://yasusora.com/authenticator/#app"
+      }
+    },
+    {
+      "@type": "Organization",
+      "@id": "https://yasusora.com/#organization",
+      "name": "Yasusora",
+      "legalName": "Yasusora Technologies AB",
+      "url": "https://yasusora.com/"
+    },
+    {
+      "@type": "MobileApplication",
+      "@id": "https://yasusora.com/authenticator/#app",
+      "name": "Offline Authenticator",
+      "url": "https://yasusora.com/authenticator/",
+      "operatingSystem": "iOS 16 or later",
+      "applicationCategory": "SecurityApplication",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Offline Authenticator",
+          "item": "https://yasusora.com/authenticator/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "How to move from 2FAS to another app on iPhone",
+          "item": "https://yasusora.com/authenticator/move-from-2fas.html"
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="wrap top">
+  <a class="brand" href="./">
+    <img src="icon.svg" alt="" width="36" height="36">
+    Offline Authenticator
+  </a>
+  <nav aria-label="Main">
+    <a href="./#privacy">Privacy</a>
+    <a href="./#features">Features</a>
+    <a href="./#faq">FAQ</a>
+    <a href="https://github.com/YasusoraTech/Authenticator">Source code</a>
+  </nav>
+</header>
+
+<main class="wrap doc" id="main">
+  <h1>How to move from 2FAS to another app on iPhone</h1>
+  <p class="summary">In 2FAS, open <strong>Settings</strong>, then <strong>2FAS Backup</strong>, and export a file. In Offline Authenticator, open <strong>Settings</strong>, then <strong>Import from Another App</strong>, and pick that file. Files with a password work too.</p>
+
+  <h2>1. Export from 2FAS</h2>
+  <ol>
+    <li>Open 2FAS and go to <strong>Settings</strong>, then <strong>2FAS Backup</strong>.</li>
+    <li>Tap <strong>Export</strong>. Set a password: 2FAS recommends one, and without it anyone who gets the file can read your secret keys.</li>
+    <li>Save the file to the Files app.</li>
+  </ol>
+  <p>You need the exported file. iCloud Sync in 2FAS is separate and can't be imported.</p>
+
+  <h2>2. Import into Offline Authenticator</h2>
+  <ol>
+    <li>Install <a href="https://apps.apple.com/app/offline-authenticator-2fa/id6845802200">Offline Authenticator</a> and open <strong>Settings</strong>.</li>
+    <li>Tap <strong>Import from Another App</strong>, then <strong>2FAS</strong>.</li>
+    <li>Tap <strong>Import from Files</strong> and pick the file. If it has a password, enter it. The file is decrypted on your device.</li>
+    <li>On <strong>Review Accounts</strong>, tap any account you don't want, then tap <strong>Import</strong>.</li>
+  </ol>
+
+  <h2>What comes across</h2>
+  <p>Each account's service, name, secret key and code settings. 2FAS groups and icons don't, but you can organize accounts with tags instead. Steam accounts won't work, because Steam uses its own kind of code.</p>
+
+  <h2>Before you delete 2FAS</h2>
+  <ul>
+    <li>Check that both apps show the same code for each account.</li>
+    <li>Delete the exported file, above all if it has no password.</li>
+    <li>Save an encrypted backup in Offline Authenticator. It doesn't sync to a cloud, so the backup is your spare copy.</li>
+  </ul>
+
+  <h2>If it doesn't work</h2>
+  <ul>
+    <li><strong>&ldquo;That password didn't work.&rdquo;</strong> Use the password you set for this export. If you've forgotten it, export a new file from 2FAS.</li>
+    <li><strong>An entry needs attention.</strong> It wasn't imported. Set it up again from that website's two-factor settings.</li>
+  </ul>
+
+  <h2>More guides</h2>
+  <ul>
+    <li><a href="move-from-google-authenticator.html">How to move from Google Authenticator to another app on iPhone</a></li>
+    <li><a href="move-from-bitwarden.html">How to move 2FA codes from Bitwarden to another app on iPhone</a></li>
+  </ul>
+  <p>Offline Authenticator is a free, open-source 2FA app for iPhone and iPad, made by us. <a href="./">See what it does</a>, or <a href="./#support">ask us for help</a>.</p>
+
+  <p class="updated">Export steps from <a href="https://2fas.com/support/2fas-auth-mobile-app/i-want-to-move-copy-transfer-tokens-codes-between-ios-and-android/">2FAS: move tokens between devices</a>. Menus in other apps can change. Last updated: <time datetime="2026-12-23">December 23, 2026</time></p>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>&copy; 2026 Yasusora Technologies AB &middot; <a href="./">Home</a> &middot; <a href="privacy.html">Privacy policy</a></p>
+    <p>Based on <a href="https://github.com/mattrubin/Authenticator">Authenticator</a> by Matt Rubin and the Authenticator authors, used under the MIT License.</p>
+  </div>
+</footer>
+</body>
+</html>

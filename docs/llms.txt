@@ -19,6 +19,9 @@
 ## Links
 
 - [Home page, features and FAQ](https://yasusora.com/authenticator/)
+- [How to move from Google Authenticator to another app on iPhone](https://yasusora.com/authenticator/move-from-google-authenticator.html)
+- [How to move from 2FAS to another app on iPhone](https://yasusora.com/authenticator/move-from-2fas.html)
+- [How to move 2FA codes from Bitwarden to another app on iPhone](https://yasusora.com/authenticator/move-from-bitwarden.html)
 - [Privacy policy](https://yasusora.com/authenticator/privacy.html)
 - [App Store](https://apps.apple.com/app/offline-authenticator-2fa/id6845802200)
 - [Source code](https://github.com/YasusoraTech/Authenticator)

@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to move 2FA codes out of Bitwarden on iPhone</title>
+<meta name="description" content="Move your 2FA codes from Bitwarden Authenticator or Bitwarden Password Manager to Offline Authenticator on iPhone or iPad, with an unencrypted export.">
+<meta name="robots" content="max-image-preview:large">
+<meta name="theme-color" content="#F2F1EC" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0D0E12" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://yasusora.com/authenticator/move-from-bitwarden.html">
+<meta name="apple-itunes-app" content="app-id=6845802200">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Offline Authenticator">
+<meta property="og:title" content="How to move 2FA codes from Bitwarden to another app on iPhone">
+<meta property="og:description" content="Move your 2FA codes from Bitwarden Authenticator or Bitwarden Password Manager to Offline Authenticator on iPhone or iPad, with an unencrypted export.">
+<meta property="og:url" content="https://yasusora.com/authenticator/move-from-bitwarden.html">
+<meta property="og:image" content="https://yasusora.com/authenticator/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Offline Authenticator: your sign-in codes, kept on your device. No account, no cloud sync, no tracking.">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "@id": "https://yasusora.com/authenticator/move-from-bitwarden.html#article",
+      "headline": "How to move 2FA codes from Bitwarden to another app on iPhone",
+      "description": "Move your 2FA codes from Bitwarden Authenticator or Bitwarden Password Manager to Offline Authenticator on iPhone or iPad, with an unencrypted export.",
+      "url": "https://yasusora.com/authenticator/move-from-bitwarden.html",
+      "mainEntityOfPage": "https://yasusora.com/authenticator/move-from-bitwarden.html",
+      "image": "https://yasusora.com/authenticator/og.png",
+      "inLanguage": "en",
+      "datePublished": "2026-12-23",
+      "dateModified": "2026-12-23",
+      "author": {
+        "@id": "https://yasusora.com/#organization"
+      },
+      "publisher": {
+        "@id": "https://yasusora.com/#organization"
+      },
+      "about": {
+        "@id": "https://yasusora.com/authenticator/#app"
+      }
+    },
+    {
+      "@type": "Organization",
+      "@id": "https://yasusora.com/#organization",
+      "name": "Yasusora",
+      "legalName": "Yasusora Technologies AB",
+      "url": "https://yasusora.com/"
+    },
+    {
+      "@type": "MobileApplication",
+      "@id": "https://yasusora.com/authenticator/#app",
+      "name": "Offline Authenticator",
+      "url": "https://yasusora.com/authenticator/",
+      "operatingSystem": "iOS 16 or later",
+      "applicationCategory": "SecurityApplication",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Offline Authenticator",
+          "item": "https://yasusora.com/authenticator/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "How to move 2FA codes from Bitwarden to another app on iPhone",
+          "item": "https://yasusora.com/authenticator/move-from-bitwarden.html"
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="wrap top">
+  <a class="brand" href="./">
+    <img src="icon.svg" alt="" width="36" height="36">
+    Offline Authenticator
+  </a>
+  <nav aria-label="Main">
+    <a href="./#privacy">Privacy</a>
+    <a href="./#features">Features</a>
+    <a href="./#faq">FAQ</a>
+    <a href="https://github.com/YasusoraTech/Authenticator">Source code</a>
+  </nav>
+</header>
+
+<main class="wrap doc" id="main">
+  <h1>How to move 2FA codes from Bitwarden to another app on iPhone</h1>
+  <p class="summary">Export a <strong>.json</strong> file without a password from Bitwarden. In Offline Authenticator, open <strong>Settings</strong>, then <strong>Import from Another App</strong>, and pick that file. Delete the file afterwards, because it isn't encrypted.</p>
+
+  <h2>1. Export from the right Bitwarden app</h2>
+  <p>Bitwarden has two apps that can hold codes. Export from each one you use. Codes that Bitwarden Authenticator shows from your vault have to be exported from the vault.</p>
+
+  <h3>Bitwarden Authenticator</h3>
+  <ol>
+    <li>Open the <strong>Settings</strong> tab and tap <strong>Export</strong>.</li>
+    <li>Choose <strong>.json</strong> or <strong>.csv</strong> as the file format.</li>
+    <li>Tap <strong>Export items</strong> and save the file to the Files app.</li>
+  </ol>
+
+  <h3>Bitwarden Password Manager</h3>
+  <ol>
+    <li>Open <strong>Settings</strong>, tap <strong>Vault</strong>, then <strong>Export vault</strong>.</li>
+    <li>Choose <strong>.json</strong>, not the password-protected version, which Offline Authenticator can't read.</li>
+    <li>Enter your master password, export, and save the file to the Files app.</li>
+  </ol>
+  <p><strong>This file contains your whole vault, passwords included, and it isn't encrypted.</strong> Save it on your iPhone rather than in a cloud folder, and delete it as soon as you've imported it.</p>
+
+  <h2>2. Import into Offline Authenticator</h2>
+  <ol>
+    <li>Install <a href="https://apps.apple.com/app/offline-authenticator-2fa/id6845802200">Offline Authenticator</a> and open <strong>Settings</strong>.</li>
+    <li>Tap <strong>Import from Another App</strong>, then <strong>Bitwarden Authenticator</strong> or <strong>Bitwarden Password Manager</strong>.</li>
+    <li>Tap <strong>Import from Files</strong> and pick the file.</li>
+    <li>On <strong>Review Accounts</strong>, tap any account you don't want, then tap <strong>Import</strong>.</li>
+  </ol>
+  <p>From a vault export, only logins that have an authenticator key are added. Your passwords and other items aren't imported.</p>
+
+  <h2>After the move</h2>
+  <ul>
+    <li>Check that both apps show the same code for each account.</li>
+    <li>Delete the exported file, including from Recently Deleted in Files.</li>
+    <li>Save an encrypted backup in Offline Authenticator. It doesn't sync to a cloud, so the backup is your spare copy.</li>
+    <li>Keeping codes apart from passwords means someone who gets into your vault doesn't get both. For that to work, remove the authenticator keys from your vault logins once the new codes work.</li>
+  </ul>
+
+  <h2>If it doesn't work</h2>
+  <ul>
+    <li><strong>&ldquo;This export is encrypted.&rdquo;</strong> Export again and choose plain .json.</li>
+    <li><strong>&ldquo;No verification codes were found in this export.&rdquo;</strong> Your codes may be in the other Bitwarden app. Export from that one.</li>
+  </ul>
+
+  <h2>More guides</h2>
+  <ul>
+    <li><a href="move-from-google-authenticator.html">How to move from Google Authenticator to another app on iPhone</a></li>
+    <li><a href="move-from-2fas.html">How to move from 2FAS to another app on iPhone</a></li>
+  </ul>
+  <p>Offline Authenticator is a free, open-source 2FA app for iPhone and iPad, made by us. <a href="./">See what it does</a>, or <a href="./#support">ask us for help</a>.</p>
+
+  <p class="updated">Export steps from <a href="https://bitwarden.com/help/authenticator-import-export/">Bitwarden: export from Authenticator</a> and <a href="https://bitwarden.com/help/export-your-data/">export your vault</a>. Menus in other apps can change. Last updated: <time datetime="2026-12-23">December 23, 2026</time></p>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>&copy; 2026 Yasusora Technologies AB &middot; <a href="./">Home</a> &middot; <a href="privacy.html">Privacy policy</a></p>
+    <p>Based on <a href="https://github.com/mattrubin/Authenticator">Authenticator</a> by Matt Rubin and the Authenticator authors, used under the MIT License.</p>
+  </div>
+</footer>
+</body>
+</html>

@@ -140,6 +140,7 @@ footer a { color: inherit; white-space: nowrap; }
 .doc { max-width: 680px; padding-block: clamp(32px, 6vw, 72px) clamp(56px, 9vw, 96px); }
 .doc h1 { font-size: clamp(34px, 5vw, 46px); }
 .doc h2 { font-size: 22px; letter-spacing: -0.01em; margin: 40px 0 10px; }
+.doc h3 { font-size: 18px; margin: 28px 0 6px; }
 .doc .summary { font-size: 19px; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 20px 24px; margin: 28px 0 8px; }
 .doc li { margin-bottom: 8px; }
 .doc .updated { margin-top: 40px; color: var(--muted); font-size: 15px; }
