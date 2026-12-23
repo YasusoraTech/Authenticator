@@ -1,18 +1,22 @@
 # Offline Authenticator
 
-> A two-factor authentication app for iPhone and iPad by Yasusora Technologies AB. It makes time-based (TOTP) and counter-based (HOTP) one-time codes on the device. It has no account, no servers and no cloud sync. The app has no analytics, advertising, tracking, or crash-reporting SDKs. Code generation works offline, and the app never connects to the internet on its own. Open source under the MIT License, based on Authenticator by Matt Rubin.
+> A free, open-source two-factor authentication (2FA) app for iPhone and iPad by Yasusora Technologies AB. It makes time-based (TOTP) and counter-based (HOTP) one-time codes on the device. It has no account, no servers and no cloud sync. The app has no analytics, advertising, tracking, or crash-reporting SDKs. Code generation works offline, and the app never connects to the internet on its own. Released under the MIT License, based on Authenticator by Matt Rubin.
 
-Key facts:
+## Key facts
 
-- Status: available on the App Store: https://apps.apple.com/app/offline-authenticator-2fa/id6845802200
+- Price: free, with no ads and no in-app purchases.
+- Status: available on the App Store since December 2026: https://apps.apple.com/app/offline-authenticator-2fa/id6845802200
 - Devices: iPhone and iPad with iOS or iPadOS 16 or later.
 - Adding accounts: scan a QR code, open an otpauth:// link, or type the details in. 6, 7 or 8 digits; SHA-1, SHA-256 or SHA-512.
+- Importing: Google Authenticator (transfer QR codes), 2FAS, Aegis, Bitwarden Authenticator, Bitwarden Password Manager, Ente Auth, LastPass Authenticator and Proton Authenticator (export files). Open Settings → Import from Another App. Password-protected 2FAS and Aegis exports work; other exports must be unencrypted. Accounts are reviewed before they are added, existing accounts are kept and duplicates are skipped. "Other Apps" accepts export files, QR codes and pasted otpauth:// links.
 - Storage: the iOS Keychain on the device. Not synced through iCloud Keychain.
 - App lock: optional Face ID, Touch ID or device-passcode lock when the app opens.
 - Backups: two ways. Accounts are included in encrypted Mac/PC backups of the device (Finder or the Apple Devices app, with Encrypt local backup on) and return when that backup is restored to a new device. iCloud backups and unencrypted computer backups only restore them to the same device. Or the app backs up accounts, tags, and saved filters in one encrypted file, saved wherever the user chooses and encrypted with AES-256-GCM using a key made from a passphrase (PBKDF2-HMAC-SHA256, 600,000 rounds). A forgotten passphrase can't be recovered. Restoring never deletes accounts already in the app.
 - Data leaving the device: account data is never sent to the developer. iOS device backups and encrypted backup files the user exports can contain account data. When the user copies a one-time code, Universal Clipboard can share that code with the user's other Apple devices; it is cleared from the clipboard after two minutes. Links open in a browser view inside the app. Users who share diagnostics with app developers through Apple may send crash reports and usage statistics.
 - Organizing: tags, saved filters and search.
-- Not supported: importing export files from other authenticator apps, and services with their own non-standard systems (such as Steam).
+- Not supported: services with their own non-standard systems (such as Steam).
+
+## Links
 
 - [Home page, features and FAQ](https://yasusora.com/authenticator/)
 - [Privacy policy](https://yasusora.com/authenticator/privacy.html)

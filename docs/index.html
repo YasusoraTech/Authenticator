@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Offline Authenticator: private two-factor codes for iPhone and iPad</title>
-<meta name="description" content="A two-factor authentication app for iPhone and iPad with no account, no cloud sync and no tracking. Code generation works offline.">
+<title>Offline Authenticator: private 2FA app for iPhone and iPad</title>
+<meta name="description" content="Free, open-source 2FA app for iPhone and iPad. No account, no cloud sync, no tracking. Works offline and imports from Google Authenticator, 2FAS and more.">
+<meta name="robots" content="max-image-preview:large">
 <link rel="canonical" href="https://yasusora.com/authenticator/">
 <meta name="apple-itunes-app" content="app-id=6845802200">
 <meta name="theme-color" content="#F2F1EC" media="(prefers-color-scheme: light)">
@@ -33,10 +34,12 @@
   "@graph": [
     {
       "@type": "Organization",
-      "@id": "https://yasusora.com/authenticator/#org",
-      "name": "Yasusora Technologies AB",
+      "@id": "https://yasusora.com/#organization",
+      "name": "Yasusora",
+      "legalName": "Yasusora Technologies AB",
+      "url": "https://yasusora.com/",
       "email": "support@yasusora.com",
-      "logo": "https://yasusora.com/authenticator/apple-touch-icon.png",
+      "logo": "https://yasusora.com/assets/logo/apple-touch-icon-180.png",
       "sameAs": ["https://github.com/YasusoraTech"],
       "address": { "@type": "PostalAddress", "addressCountry": "SE" }
     },
@@ -46,16 +49,25 @@
       "url": "https://yasusora.com/authenticator/",
       "name": "Offline Authenticator",
       "inLanguage": "en",
-      "publisher": { "@id": "https://yasusora.com/authenticator/#org" }
+      "publisher": { "@id": "https://yasusora.com/#organization" }
     },
     {
       "@type": "MobileApplication",
       "@id": "https://yasusora.com/authenticator/#app",
       "name": "Offline Authenticator",
-      "description": "A two-factor authentication app for iPhone and iPad, available on the App Store. It makes time-based (TOTP) and counter-based (HOTP) one-time codes on the device, with no account, no cloud sync, no analytics and no ads.",
+      "alternateName": "Offline Authenticator: 2FA",
+      "description": "A free, open-source two-factor authentication (2FA) app for iPhone and iPad. It makes time-based (TOTP) and counter-based (HOTP) one-time codes on the device, with no account, no cloud sync, no analytics and no ads.",
       "operatingSystem": "iOS 16 or later",
       "applicationCategory": "SecurityApplication",
-      "softwareVersion": "1.0",
+      "softwareVersion": "1.1.1",
+      "datePublished": "2026-12-11",
+      "dateModified": "2026-12-19",
+      "isAccessibleForFree": true,
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "sameAs": [
+        "https://apps.apple.com/app/offline-authenticator-2fa/id6845802200",
+        "https://github.com/YasusoraTech/Authenticator"
+      ],
       "url": "https://yasusora.com/authenticator/",
       "downloadUrl": "https://apps.apple.com/app/offline-authenticator-2fa/id6845802200",
       "installUrl": "https://apps.apple.com/app/offline-authenticator-2fa/id6845802200",
@@ -67,6 +79,7 @@
       ],
       "featureList": [
         "Add accounts by QR code, otpauth:// link or manual entry",
+        "Import accounts from Google Authenticator, 2FAS, Aegis, Bitwarden, Ente Auth, LastPass Authenticator and Proton Authenticator",
         "Time-based (TOTP, RFC 6238) and counter-based (HOTP, RFC 4226) codes",
         "Optional Face ID, Touch ID or device-passcode lock",
         "6, 7 or 8 digits with SHA-1, SHA-256 or SHA-512",
@@ -79,7 +92,7 @@
       ],
       "license": "https://opensource.org/licenses/MIT",
       "isBasedOn": "https://github.com/mattrubin/Authenticator",
-      "publisher": { "@id": "https://yasusora.com/authenticator/#org" }
+      "publisher": { "@id": "https://yasusora.com/#organization" }
     },
     {
       "@type": "FAQPage",
@@ -100,7 +113,13 @@
         { "@type": "Question", "name": "What if I lose my iPhone or iPad and have no backup?",
           "acceptedAnswer": { "@type": "Answer", "text": "We can't restore your accounts, because we never had them. Sign in to each website with the recovery codes it gave you when you turned on two-factor sign-in, then add the account again. To avoid this, keep an encrypted Mac or PC backup of your device, or save a backup file from the app somewhere other than your iPhone." } },
         { "@type": "Question", "name": "Can I move accounts from another authenticator app?",
-          "acceptedAnswer": { "@type": "Answer", "text": "If the other app or the website can show an account's QR code or secret key, add the account by scanning or typing it. Export files from other apps can't be imported." } }
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes. Offline Authenticator imports from Google Authenticator, 2FAS, Aegis, Bitwarden, Ente Auth, LastPass Authenticator and Proton Authenticator. Open Settings, tap Import from Another App, choose the app and follow the steps shown. Password-protected 2FAS and Aegis exports work; from the other apps, export without a password. Existing accounts are kept and duplicates are skipped. Export files contain your secret keys, so delete them when you're finished." } },
+        { "@type": "Question", "name": "How do I transfer accounts from Google Authenticator?",
+          "acceptedAnswer": { "@type": "Answer", "text": "In Google Authenticator, choose Transfer accounts, then Export accounts, and select the accounts to show a QR code. In Offline Authenticator, open Settings, tap Import from Another App, choose Google Authenticator, then scan the QR code or choose a photo of it. If the transfer has several QR codes, add each one. Review the accounts, then import them." } },
+        { "@type": "Question", "name": "What if my authenticator app isn't listed?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Choose Other Apps in the import screen to try an export file, a QR code or pasted otpauth:// links. If the app can't export, get a new QR code or setup key from each website's two-factor settings and add the account again. Keep the old app until the new codes work." } },
+        { "@type": "Question", "name": "Is Offline Authenticator free?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes. It is free on the App Store, with no ads and no in-app purchases. The source code is public under the MIT License." } }
       ]
     }
   ]
@@ -127,10 +146,10 @@
   <section class="wrap hero">
     <div>
       <h1>Sign-in codes made on your device</h1>
-      <p class="lede">Offline Authenticator is a two-factor authentication app. It makes the one-time codes websites ask for when you sign in.
+      <p class="lede">Offline Authenticator is a free, open-source two-factor authentication (2FA) app for iPhone and iPad. It makes the one-time codes websites ask for when you sign in.
         <strong>No account, no cloud sync, no tracking.</strong> Code generation works offline.</p>
       <a class="store" href="https://apps.apple.com/app/offline-authenticator-2fa/id6845802200">Download on the App Store</a>
-      <p class="aside">For iPhone and iPad with iOS or iPadOS 16 or later. Open source under the MIT License.</p>
+      <p class="aside">Requires iOS or iPadOS 16 or later. Open source under the MIT License.</p>
     </div>
 
     <figure class="stage">
@@ -198,6 +217,7 @@
 
     <dl class="specs">
       <div><dt>Adding accounts</dt><dd>Scan a QR code, open an <code>otpauth://</code> link, or type the details in.</dd></div>
+      <div><dt>Importing</dt><dd>From Google Authenticator, 2FAS, Aegis, Bitwarden, Ente Auth, LastPass Authenticator and Proton Authenticator. You review the accounts before they are added.</dd></div>
       <div><dt>Code types</dt><dd>Time-based (TOTP) and counter-based (HOTP), as in RFC 6238 and RFC 4226.</dd></div>
       <div><dt>Options</dt><dd>6, 7 or 8 digits; SHA-1, SHA-256 or SHA-512.</dd></div>
       <div><dt>Finding accounts</dt><dd>Search by service or account name, or filter by tag.</dd></div>
@@ -240,7 +260,19 @@
       </div>
       <div>
         <h3>Can I move accounts from another authenticator app?</h3>
-        <p>If the other app or the website can show an account's QR code or secret key, add the account by scanning or typing it. Export files from other apps can't be imported.</p>
+        <p>Yes. Offline Authenticator imports from Google Authenticator, 2FAS, Aegis, Bitwarden, Ente Auth, LastPass Authenticator and Proton Authenticator. Open Settings, tap Import from Another App, choose the app and follow the steps shown. Password-protected 2FAS and Aegis exports work; from the other apps, export without a password. Existing accounts are kept and duplicates are skipped. Export files contain your secret keys, so delete them when you're finished.</p>
+      </div>
+      <div>
+        <h3>How do I transfer accounts from Google Authenticator?</h3>
+        <p>In Google Authenticator, choose Transfer accounts, then Export accounts, and select the accounts to show a QR code. In Offline Authenticator, open Settings, tap Import from Another App, choose Google Authenticator, then scan the QR code or choose a photo of it. If the transfer has several QR codes, add each one. Review the accounts, then import them.</p>
+      </div>
+      <div>
+        <h3>What if my authenticator app isn't listed?</h3>
+        <p>Choose Other Apps in the import screen to try an export file, a QR code or pasted otpauth:// links. If the app can't export, get a new QR code or setup key from each website's two-factor settings and add the account again. Keep the old app until the new codes work.</p>
+      </div>
+      <div>
+        <h3>Is Offline Authenticator free?</h3>
+        <p>Yes. It is free on the App Store, with no ads and no in-app purchases. The source code is public under the MIT License.</p>
       </div>
       <div id="support">
         <h3>Something else?</h3>
