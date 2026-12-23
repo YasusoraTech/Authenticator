@@ -1,3 +1,5 @@
+<img src="docs/icon-rounded.svg" width="96" alt="Offline Authenticator icon" />
+
 # Offline Authenticator
 
 [![CI status](https://github.com/YasusoraTech/Authenticator/actions/workflows/test.yml/badge.svg)](https://github.com/YasusoraTech/Authenticator/actions/workflows/test.yml)

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Offline Authenticator: private 2FA app for iPhone and iPad</title>
-<meta name="description" content="Free, open-source 2FA app for iPhone and iPad. No account, no cloud sync, no tracking. Works offline and imports from Google Authenticator, 2FAS and more.">
+<meta name="description" content="Free, open-source 2FA app for iPhone and iPad. Works offline without an account, cloud sync or tracking, and imports from Google Authenticator, 2FAS and more.">
 <meta name="robots" content="max-image-preview:large">
 <link rel="canonical" href="https://yasusora.com/authenticator/">
 <meta name="apple-itunes-app" content="app-id=6845802200">
@@ -98,28 +98,28 @@
       "@type": "FAQPage",
       "@id": "https://yasusora.com/authenticator/#faq",
       "mainEntity": [
-        { "@type": "Question", "name": "Does Offline Authenticator collect any of my data?",
-          "acceptedAnswer": { "@type": "Answer", "text": "No. The app has no account and no servers, so your accounts are never sent to us. The app has no analytics, advertising, tracking, or crash-reporting SDKs. Your iOS device backups and the encrypted backup files you export can contain your account data, and when you copy a one-time code, Universal Clipboard can share that code with your other Apple devices. If you choose to share diagnostics with app developers through Apple, Apple may send us crash reports and usage statistics." } },
-        { "@type": "Question", "name": "Does it work without an internet connection?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Yes. Code generation works offline: codes are made on your device from each account's secret key and the current time (or a counter). The app doesn't connect to the internet on its own; only links you open load web pages, in a browser view." } },
-        { "@type": "Question", "name": "Which websites does it work with?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Most websites that let you use an authenticator app for two-factor sign-in, because they use the open TOTP and HOTP standards. A few services, such as Steam, use their own systems instead, and those won't work." } },
-        { "@type": "Question", "name": "Are my accounts synced to iCloud?",
-          "acceptedAnswer": { "@type": "Answer", "text": "No. Your accounts are kept in the iOS Keychain on your device and are not synced through iCloud Keychain. To keep a copy, make an encrypted backup of your device on a Mac or PC, or save an encrypted backup file from the app. iCloud backups only bring your accounts back on the same iPhone." } },
-        { "@type": "Question", "name": "How do I move my accounts to a new iPhone or iPad?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Either way works. Restore the new device from an encrypted Mac or PC backup of the old one (made in Finder or the Apple Devices app with Encrypt local backup turned on), and your accounts come with it. Or, on your old device, open Settings in the app, tap Save Backup, choose a passphrase and save the file, then on the new one tap Restore Backup, pick the file, enter the passphrase, and tap Restore to confirm. Nothing already in the app is deleted." } },
-        { "@type": "Question", "name": "How are backups protected, and what if I forget the passphrase?",
-          "acceptedAnswer": { "@type": "Answer", "text": "A backup is encrypted with AES-256-GCM, using a key made from your passphrase with PBKDF2-HMAC-SHA256 and 600,000 rounds. We never see the file or the passphrase, so a forgotten passphrase cannot be recovered. Save a new backup while the app still has your accounts." } },
-        { "@type": "Question", "name": "What if I lose my iPhone or iPad and have no backup?",
-          "acceptedAnswer": { "@type": "Answer", "text": "We can't restore your accounts, because we never had them. Sign in to each website with the recovery codes it gave you when you turned on two-factor sign-in, then add the account again. To avoid this, keep an encrypted Mac or PC backup of your device, or save a backup file from the app somewhere other than your iPhone." } },
-        { "@type": "Question", "name": "Can I move accounts from another authenticator app?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Yes. Offline Authenticator imports from Google Authenticator, 2FAS, Aegis, Bitwarden, Ente Auth, LastPass Authenticator and Proton Authenticator. Open Settings, tap Import from Another App, choose the app and follow the steps shown. Password-protected 2FAS and Aegis exports work; from the other apps, export without a password. Existing accounts are kept and duplicates are skipped. Export files contain your secret keys, so delete them when you're finished." } },
-        { "@type": "Question", "name": "How do I transfer accounts from Google Authenticator?",
-          "acceptedAnswer": { "@type": "Answer", "text": "In Google Authenticator, choose Transfer accounts, then Export accounts, and select the accounts to show a QR code. In Offline Authenticator, open Settings, tap Import from Another App, choose Google Authenticator, then scan the QR code or choose a photo of it. If the transfer has several QR codes, add each one. Review the accounts, then import them." } },
-        { "@type": "Question", "name": "What if my authenticator app isn't listed?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Choose Other Apps in the import screen to try an export file, a QR code or pasted otpauth:// links. If the app can't export, get a new QR code or setup key from each website's two-factor settings and add the account again. Keep the old app until the new codes work." } },
         { "@type": "Question", "name": "Is Offline Authenticator free?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Yes. It is free on the App Store, with no ads and no in-app purchases. The source code is public under the MIT License." } }
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes. There are no ads and nothing to buy in the app. The code is also open source, so anyone can look at how it works." } },
+        { "@type": "Question", "name": "Does it work without an internet connection?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes. Your iPhone or iPad makes the codes itself, so they work in airplane mode too." } },
+        { "@type": "Question", "name": "Does Offline Authenticator collect any of my data?",
+          "acceptedAnswer": { "@type": "Answer", "text": "No. There is no account to create, and your accounts and codes are never sent to us. The app has no ads or tracking. Backups of your device, and backup files you save from the app, can contain your accounts. If you copy a code, Apple's Universal Clipboard can share it with your other Apple devices. If you've chosen to share diagnostics with app developers, Apple may send us crash reports and usage statistics." } },
+        { "@type": "Question", "name": "Which websites does it work with?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Most websites that let you sign in with an authenticator app. A few, such as Steam, use their own system and won't work." } },
+        { "@type": "Question", "name": "Can I move accounts from another authenticator app?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes. You can import from Google Authenticator, 2FAS, Aegis, Bitwarden, Ente Auth, LastPass Authenticator and Proton Authenticator. 1. In Offline Authenticator, open Settings and tap Import from Another App. 2. Choose your old app and follow the steps shown. If you export a file from your old app, only 2FAS and Aegis files can have a password. Delete the file when you're finished, because anyone who has it can make your codes." } },
+        { "@type": "Question", "name": "How do I transfer accounts from Google Authenticator?",
+          "acceptedAnswer": { "@type": "Answer", "text": "1. In Google Authenticator, choose Transfer accounts, then Export accounts. A QR code appears. 2. In Offline Authenticator, open Settings, tap Import from Another App and choose Google Authenticator. 3. Scan the QR code, or choose a photo of it. If there are several, add each one. 4. Check the list of accounts, then import them." } },
+        { "@type": "Question", "name": "What if my authenticator app isn't listed?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Choose Other Apps on the import screen and try a file or QR code from your old app. If that doesn't work, open the two-factor settings on each website, get a new QR code and scan it. Keep your old app until the new codes work." } },
+        { "@type": "Question", "name": "Are my accounts synced to iCloud?",
+          "acceptedAnswer": { "@type": "Answer", "text": "No. They don't sync to your other devices. An iCloud backup can only bring them back on the same iPhone or iPad, so save a backup from the app as well." } },
+        { "@type": "Question", "name": "How do I move my accounts to a new iPhone or iPad?",
+          "acceptedAnswer": { "@type": "Answer", "text": "1. On your old device, open Settings in the app and tap Save Backup. 2. Choose a passphrase and save the file somewhere your new device can open it. 3. On your new device, open Settings in the app and tap Restore Backup. 4. Pick the file, enter the passphrase and tap Restore. If you set up the new device from an encrypted backup on your Mac or PC, your accounts are already included." } },
+        { "@type": "Question", "name": "What if I forget my backup passphrase?",
+          "acceptedAnswer": { "@type": "Answer", "text": "We can't recover it or open the backup for you. If you still have your accounts in the app, save a new backup with a new passphrase." } },
+        { "@type": "Question", "name": "What if I lose my iPhone or iPad and have no backup?",
+          "acceptedAnswer": { "@type": "Answer", "text": "We can't restore your accounts, because we never had them. Sign in to each website with the recovery codes it gave you when you turned on two-factor sign-in, then add the account to the app again. To be safe, save a backup now and keep it somewhere other than your iPhone or iPad." } }
       ]
     }
   ]
@@ -134,22 +134,18 @@
     <img src="icon.svg" alt="" width="36" height="36">
     Offline Authenticator
   </a>
-  <nav aria-label="Main">
-    <a href="#privacy">Privacy</a>
-    <a href="#features">Features</a>
-    <a href="#faq">FAQ</a>
-    <a href="https://github.com/YasusoraTech/Authenticator">Source code</a>
-  </nav>
+  <a class="github" href="https://github.com/YasusoraTech/Authenticator" aria-label="Source code on GitHub" title="Source code on GitHub">
+    <svg viewBox="0 0 16 16" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+  </a>
 </header>
 
 <main id="main">
   <section class="wrap hero">
     <div>
       <h1>A private 2FA app for iPhone and iPad</h1>
-      <p class="lede">Offline Authenticator is a free, open-source two-factor authentication (2FA) app for iPhone and iPad. It makes the one-time codes websites ask for when you sign in.
-        <strong>No account, no cloud sync, no tracking.</strong> Code generation works offline.</p>
+      <p class="lede">Offline Authenticator is a free, open-source app that makes your two-factor (2FA) sign-in codes on your device. It works offline, and you don't need an account.</p>
       <a class="store" href="https://apps.apple.com/app/offline-authenticator-2fa/id6845802200">Download on the App Store</a>
-      <p class="aside">Requires iOS or iPadOS 16 or later. Open source under the MIT License.</p>
+      <p class="aside">Free. Requires iOS or iPadOS 16 or later.</p>
     </div>
 
     <figure class="stage">
@@ -168,20 +164,15 @@
     <div class="wrap">
       <div>
         <h2 id="privacy-title">Your accounts never come to us</h2>
-        <p>Each account's secret key is what makes its codes, so anyone who has the key can make them too.
-          The app keeps your keys in the iOS Keychain on your device and doesn't sync them through iCloud Keychain. We have no servers for them to go to.
-          Your iOS device backups and the encrypted backup files you export can contain your account data. When you copy a one-time code, Universal Clipboard can share that code with your other Apple devices.</p>
-        <p>The app has no analytics, advertising, tracking, or crash-reporting SDKs. The source is public, so you don't have to take our word for it.</p>
+        <p>The secret keys that make your codes are kept in the iOS Keychain on your device. Only backups can include them, and those never come to us. The source code is public, so anyone can check.</p>
         <p><a href="privacy.html">Read the privacy policy</a></p>
       </div>
       <dl class="ledger">
         <div><dt>Account to sign up for</dt><dd>None</dd></div>
         <div><dt>Servers that hold your data</dt><dd>None</dd></div>
-        <div><dt>Analytics and crash-reporting SDKs</dt><dd>None</dd></div>
-        <div><dt>Advertising and tracking SDKs</dt><dd>None</dd></div>
+        <div><dt>Ad, analytics and tracking SDKs</dt><dd>None</dd></div>
+        <div><dt>Synced through iCloud Keychain</dt><dd>No</dd></div>
         <div><dt>Connects to the internet on its own</dt><dd>Never</dd></div>
-        <div><dt>Secret keys synced through iCloud Keychain</dt><dd>No</dd></div>
-        <div><dt>Cookies or analytics on this website</dt><dd>None</dd></div>
       </dl>
     </div>
   </section>
@@ -195,7 +186,7 @@
           <img src="screenshots/1-accounts-1206.png" width="1206" height="2622" loading="lazy" decoding="async"
                alt="The account list, with each account's code, tags and countdown bar">
         </picture>
-        <figcaption><b>Every code at a glance</b>Big codes; time-based ones show a countdown bar, and counter-based ones have a button for the next code. Tap a code to copy it.</figcaption>
+        <figcaption><b>All your codes in one list</b>Tap a code to copy it.</figcaption>
       </figure>
       <figure>
         <picture>
@@ -203,7 +194,7 @@
           <img src="screenshots/2-tag-dark-1206.png" width="1206" height="2622" loading="lazy" decoding="async"
                alt="Accounts with the Studio tag, in dark mode">
         </picture>
-        <figcaption><b>Tags and saved filters</b>Tag accounts by color, then save filters such as &ldquo;everything except Old.&rdquo;</figcaption>
+        <figcaption><b>Tags and saved filters</b>Show only the accounts you need.</figcaption>
       </figure>
       <figure>
         <picture>
@@ -211,73 +202,109 @@
           <img src="screenshots/5-settings-1206.png" width="1206" height="2622" loading="lazy" decoding="async"
                alt="Settings, with tags, saved filters and backups">
         </picture>
-        <figcaption><b>Encrypted backups</b>Back up your accounts, tags, and saved filters in one encrypted file.</figcaption>
+        <figcaption><b>Encrypted backups</b>Save everything in one file, protected by a passphrase.</figcaption>
       </figure>
     </div>
 
-    <dl class="specs">
-      <div><dt>Adding accounts</dt><dd>Scan a QR code, open an <code>otpauth://</code> link, or type the details in.</dd></div>
-      <div><dt>Importing</dt><dd>From Google Authenticator, 2FAS, Aegis, Bitwarden, Ente Auth, LastPass Authenticator and Proton Authenticator. You review the accounts before they are added. Guides: <a href="move-from-google-authenticator.html">Google Authenticator</a>, <a href="move-from-2fas.html">2FAS</a>, <a href="move-from-bitwarden.html">Bitwarden</a>.</dd></div>
-      <div><dt>Code types</dt><dd>Time-based (TOTP) and counter-based (HOTP), as in RFC 6238 and RFC 4226.</dd></div>
-      <div><dt>Options</dt><dd>6, 7 or 8 digits; SHA-1, SHA-256 or SHA-512.</dd></div>
-      <div><dt>Finding accounts</dt><dd>Search by service or account name, or filter by tag.</dd></div>
-      <div><dt>Storage</dt><dd>The iOS Keychain on your device. Not synced through iCloud.</dd></div>
-      <div><dt>App lock</dt><dd>Optionally ask for Face ID, Touch ID or your device passcode when the app opens.</dd></div>
-      <div><dt>Backups</dt><dd>Back up your accounts, tags, and saved filters in one encrypted file, saved wherever you choose; restoring it never deletes what's already in the app. Accounts are also included in encrypted Mac or PC backups of your iPhone.</dd></div>
-    </dl>
+    <details class="more">
+      <summary><h3>Technical details</h3></summary>
+      <dl class="specs">
+        <div><dt>Adding accounts</dt><dd>Scan a QR code, open an <code>otpauth://</code> link, or type the details in.</dd></div>
+        <div><dt>Code types</dt><dd>Time-based (TOTP, RFC 6238) and counter-based (HOTP, RFC 4226).</dd></div>
+        <div><dt>Options</dt><dd>6, 7 or 8 digits, with SHA-1, SHA-256 or SHA-512.</dd></div>
+        <div><dt>Finding accounts</dt><dd>Search by service or account name, or filter by tag.</dd></div>
+        <div><dt>Storage</dt><dd>The iOS Keychain on your device.</dd></div>
+        <div><dt>App lock</dt><dd>Optional Face ID, Touch ID or device passcode.</dd></div>
+        <div><dt>Backups</dt><dd>Accounts, tags and saved filters in one encrypted file. Restoring never deletes what's already in the app. Encrypted with AES-256-GCM, using a key made from your passphrase (PBKDF2-HMAC-SHA256, 600,000 rounds).</dd></div>
+        <div><dt>License</dt><dd>Open source under the MIT License.</dd></div>
+      </dl>
+    </details>
+  </section>
+
+  <section class="wrap switch" id="import" aria-labelledby="import-title">
+    <div class="panel">
+      <h2 id="import-title">Switch from another authenticator app</h2>
+      <p>You can import your accounts and review them before they're added. We have guides for these apps:</p>
+      <ul class="guides">
+        <li><a href="move-from-google-authenticator.html">Google Authenticator</a></li>
+        <li><a href="move-from-2fas.html">2FAS</a></li>
+        <li><a href="move-from-bitwarden.html">Bitwarden</a></li>
+      </ul>
+      <p>You can also import from Aegis, Ente Auth, LastPass Authenticator and Proton Authenticator.</p>
+    </div>
   </section>
 
   <section class="wrap faq" id="faq" aria-labelledby="faq-title">
     <h2 id="faq-title">Questions</h2>
     <div class="qs">
-      <div>
-        <h3>Does Offline Authenticator collect any of my data?</h3>
-        <p>No. The app has no account and no servers, so your accounts are never sent to us. The app has no analytics, advertising, tracking, or crash-reporting SDKs. Your iOS device backups and the encrypted backup files you export can contain your account data, and when you copy a one-time code, Universal Clipboard can share that code with your other Apple devices. If you choose to share diagnostics with app developers through Apple, Apple may send us crash reports and usage statistics.</p>
-      </div>
-      <div>
-        <h3>Does it work without an internet connection?</h3>
-        <p>Yes. Code generation works offline: codes are made on your device from each account's secret key and the current time (or a counter). The app doesn't connect to the internet on its own; only links you open load web pages, in a browser view.</p>
-      </div>
-      <div>
-        <h3>Which websites does it work with?</h3>
-        <p>Most websites that let you use an authenticator app for two-factor sign-in, because they use the open TOTP and HOTP standards. A few services, such as Steam, use their own systems instead, and those won't work.</p>
-      </div>
-      <div>
-        <h3>Are my accounts synced to iCloud?</h3>
-        <p>No. Your accounts are kept in the iOS Keychain on your device and are not synced through iCloud Keychain. To keep a copy, make an encrypted backup of your device on a Mac or PC, or save an encrypted backup file from the app. iCloud backups only bring your accounts back on the same iPhone.</p>
-      </div>
-      <div>
-        <h3>How do I move my accounts to a new iPhone or iPad?</h3>
-        <p>Either way works. Restore the new device from an encrypted Mac or PC backup of the old one (made in Finder or the Apple Devices app with Encrypt local backup turned on), and your accounts come with it. Or, on your old device, open Settings in the app, tap Save Backup, choose a passphrase and save the file, then on the new one tap Restore Backup, pick the file, enter the passphrase, and tap Restore to confirm. Nothing already in the app is deleted.</p>
-      </div>
-      <div>
-        <h3>How are backups protected, and what if I forget the passphrase?</h3>
-        <p>A backup is encrypted with AES-256-GCM, using a key made from your passphrase with PBKDF2-HMAC-SHA256 and 600,000 rounds. We never see the file or the passphrase, so a forgotten passphrase cannot be recovered. Save a new backup while the app still has your accounts.</p>
-      </div>
-      <div>
-        <h3>What if I lose my iPhone or iPad and have no backup?</h3>
-        <p>We can't restore your accounts, because we never had them. Sign in to each website with the recovery codes it gave you when you turned on two-factor sign-in, then add the account again. To avoid this, keep an encrypted Mac or PC backup of your device, or save a backup file from the app somewhere other than your iPhone.</p>
-      </div>
-      <div>
-        <h3>Can I move accounts from another authenticator app?</h3>
-        <p>Yes. Offline Authenticator imports from Google Authenticator, 2FAS, Aegis, Bitwarden, Ente Auth, LastPass Authenticator and Proton Authenticator. Open Settings, tap Import from Another App, choose the app and follow the steps shown. Password-protected 2FAS and Aegis exports work; from the other apps, export without a password. Existing accounts are kept and duplicates are skipped. Export files contain your secret keys, so delete them when you're finished.</p>
-      </div>
-      <div>
-        <h3>How do I transfer accounts from Google Authenticator?</h3>
-        <p>In Google Authenticator, choose Transfer accounts, then Export accounts, and select the accounts to show a QR code. In Offline Authenticator, open Settings, tap Import from Another App, choose Google Authenticator, then scan the QR code or choose a photo of it. If the transfer has several QR codes, add each one. Review the accounts, then import them.</p>
-      </div>
-      <div>
-        <h3>What if my authenticator app isn't listed?</h3>
-        <p>Choose Other Apps in the import screen to try an export file, a QR code or pasted otpauth:// links. If the app can't export, get a new QR code or setup key from each website's two-factor settings and add the account again. Keep the old app until the new codes work.</p>
-      </div>
-      <div>
-        <h3>Is Offline Authenticator free?</h3>
-        <p>Yes. It is free on the App Store, with no ads and no in-app purchases. The source code is public under the MIT License.</p>
-      </div>
-      <div id="support">
-        <h3>Something else?</h3>
-        <p><a href="https://github.com/YasusoraTech/Authenticator/issues">Open an issue on GitHub</a>, or email <a href="mailto:support@yasusora.com">support@yasusora.com</a>.</p>
-      </div>
+      <details class="more">
+        <summary><h3>Is Offline Authenticator free?</h3></summary>
+        <p>Yes. There are no ads and nothing to buy in the app. The code is also open source, so anyone can look at how it works.</p>
+      </details>
+      <details class="more">
+        <summary><h3>Does it work without an internet connection?</h3></summary>
+        <p>Yes. Your iPhone or iPad makes the codes itself, so they work in airplane mode too.</p>
+      </details>
+      <details class="more">
+        <summary><h3>Does Offline Authenticator collect any of my data?</h3></summary>
+        <p>No. There is no account to create, and your accounts and codes are never sent to us. The app has no ads or tracking.</p>
+        <p>Backups of your device, and backup files you save from the app, can contain your accounts. If you copy a code, Apple's Universal Clipboard can share it with your other Apple devices. If you've chosen to share diagnostics with app developers, Apple may send us crash reports and usage statistics.</p>
+      </details>
+      <details class="more">
+        <summary><h3>Which websites does it work with?</h3></summary>
+        <p>Most websites that let you sign in with an authenticator app. A few, such as Steam, use their own system and won't work.</p>
+      </details>
+      <details class="more">
+        <summary><h3>Can I move accounts from another authenticator app?</h3></summary>
+        <p>Yes. You can import from Google Authenticator, 2FAS, Aegis, Bitwarden, Ente Auth, LastPass Authenticator and Proton Authenticator.</p>
+        <ol>
+          <li>In Offline Authenticator, open Settings and tap Import from Another App.</li>
+          <li>Choose your old app and follow the steps shown.</li>
+        </ol>
+        <p>If you export a file from your old app, only 2FAS and Aegis files can have a password. Delete the file when you're finished, because anyone who has it can make your codes.</p>
+      </details>
+      <details class="more">
+        <summary><h3>How do I transfer accounts from Google Authenticator?</h3></summary>
+        <ol>
+          <li>In Google Authenticator, choose Transfer accounts, then Export accounts. A QR code appears.</li>
+          <li>In Offline Authenticator, open Settings, tap Import from Another App and choose Google Authenticator.</li>
+          <li>Scan the QR code, or choose a photo of it. If there are several, add each one.</li>
+          <li>Check the list of accounts, then import them.</li>
+        </ol>
+        <p><a href="move-from-google-authenticator.html">See the full guide</a></p>
+      </details>
+      <details class="more">
+        <summary><h3>What if my authenticator app isn't listed?</h3></summary>
+        <p>Choose Other Apps on the import screen and try a file or QR code from your old app.</p>
+        <p>If that doesn't work, open the two-factor settings on each website, get a new QR code and scan it. Keep your old app until the new codes work.</p>
+      </details>
+      <details class="more">
+        <summary><h3>Are my accounts synced to iCloud?</h3></summary>
+        <p>No. They don't sync to your other devices. An iCloud backup can only bring them back on the same iPhone or iPad, so save a backup from the app as well.</p>
+      </details>
+      <details class="more">
+        <summary><h3>How do I move my accounts to a new iPhone or iPad?</h3></summary>
+        <ol>
+          <li>On your old device, open Settings in the app and tap Save Backup.</li>
+          <li>Choose a passphrase and save the file somewhere your new device can open it.</li>
+          <li>On your new device, open Settings in the app and tap Restore Backup.</li>
+          <li>Pick the file, enter the passphrase and tap Restore.</li>
+        </ol>
+        <p>If you set up the new device from an encrypted backup on your Mac or PC, your accounts are already included.</p>
+      </details>
+      <details class="more">
+        <summary><h3>What if I forget my backup passphrase?</h3></summary>
+        <p>We can't recover it or open the backup for you. If you still have your accounts in the app, save a new backup with a new passphrase.</p>
+      </details>
+      <details class="more">
+        <summary><h3>What if I lose my iPhone or iPad and have no backup?</h3></summary>
+        <p>We can't restore your accounts, because we never had them. Sign in to each website with the recovery codes it gave you when you turned on two-factor sign-in, then add the account to the app again.</p>
+        <p>To be safe, save a backup now and keep it somewhere other than your iPhone or iPad.</p>
+      </details>
+    </div>
+    <div class="help" id="support">
+      <h3>Something else?</h3>
+      <p><a href="https://github.com/YasusoraTech/Authenticator/issues">Open an issue on GitHub</a>, or email <a href="mailto:support@yasusora.com">support@yasusora.com</a>.</p>
     </div>
   </section>
 </main>
