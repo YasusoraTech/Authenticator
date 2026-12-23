@@ -73,7 +73,7 @@ final class ImportViewControllerTests: XCTestCase {
         defer { defaults.removePersistentDomain(forName: suite) }
         let store = try KeychainTokenStore(keychain: .sharedInstance, userDefaults: defaults)
         let picker = ImportViewController(store: store, didChange: {})
-        let navigation = AuthenticatorNavigationController(rootViewController: picker)
+        let navigation = UnanimatedNavigationController(rootViewController: picker)
         picker.loadViewIfNeeded()
         let index = try XCTUnwrap(TokenImport.Source.allCases.firstIndex(of: .google))
         picker.tableView(picker.tableView, didSelectRowAt: IndexPath(row: index, section: 0))
@@ -94,7 +94,7 @@ final class ImportViewControllerTests: XCTestCase {
         let initialCount = store.persistentTokens.count
         for exit in 0..<3 {
             let controller = ImportViewController(store: store, source: .other, didChange: {})
-            let navigation = AuthenticatorNavigationController(rootViewController: controller)
+            let navigation = UnanimatedNavigationController(rootViewController: controller)
             controller.loadViewIfNeeded()
             controller.tableView(controller.tableView, didSelectRowAt: IndexPath(row: 1, section: 1))
             let camera = try XCTUnwrap(navigation.topViewController as? TokenScannerViewController)
@@ -316,5 +316,19 @@ final class ImportViewControllerTests: XCTestCase {
         let preview = try XCTUnwrap(navigation.topViewController as? UITableViewController)
         preview.loadViewIfNeeded()
         return preview
+    }
+}
+
+/// Changes its stack without animation. UIKit can defer an animated change while the navigation controller is outside
+/// a window, leaving `topViewController` out of date. Routing tests stay outside a window because showing the scanner
+/// would ask for camera access.
+private final class UnanimatedNavigationController: AuthenticatorNavigationController {
+    override func pushViewController(_ viewController: UIViewController, animated: Bool) {
+        super.pushViewController(viewController, animated: false)
+    }
+
+    @discardableResult
+    override func popViewController(animated: Bool) -> UIViewController? {
+        super.popViewController(animated: false)
     }
 }
